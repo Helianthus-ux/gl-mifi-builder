@@ -44,8 +44,8 @@ overlay/etc/banner
 
 | 文件 | 用途 |
 | --- | --- |
-| `openwrt-ar71xx-generic-gl-mifi-squashfs-sysupgrade.bin` | 在已运行的 OpenWrt / GL.iNet Web 后台「本地升级」中直接上传 |
-| `openwrt-ar71xx-generic-gl-mifi-squashfs-factory.bin` | 通过 U-Boot / 串口 TFTP 恢复或首次刷入 |
+| `openwrt-ar71xx-generic-gl-mifi-squashfs-sysupgrade.bin` | 在已运行的 OpenWrt / GL.iNet Web 后台「本地升级」中直接上传；也可用于 U-Boot / 串口 TFTP 恢复（当前 `GL-MIFI` profile 只生成 sysupgrade 镜像，不单独生成 factory 镜像） |
+| `sha256sums.txt` | 固件校验值 |
 
 升级时建议**不勾选「保留配置」**，避免新旧版本 UCI 配置不兼容导致无法联网。若刷机后异常，可进入 U-Boot 用 `factory.bin` 救砖。
 
