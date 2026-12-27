@@ -16,7 +16,7 @@ GL-MiFi 是 2016 年前后的设备，官方提供的完整源码（`domino-team
 
 1. 打开仓库的 **Actions** → **Build GL-MiFi Firmware**。
 2. 点 **Run workflow**：
-   - `packages`：要打进固件的软件包列表（空格分隔，必须存在于 ImageBuilder 的 `packages/` 中）。留默认即可获得 LuCI 中文界面 + 常见 3G/4G 模块驱动。
+   - `packages`：要打进固件的软件包列表（空格分隔，必须存在于 ImageBuilder 的 `packages/` 中）。**留空即使用 `DEFAULT_PACKAGES`**：LuCI 中文界面、3G/4G 驱动，以及 PLC 串口/协议网关工具。
    - `publish_release`：勾选后同时创建 GitHub Release，方便长期保存下载链接。
 3. 编译完成后，在本次运行页面底部的 **Artifacts** 下载 `gl-mifi-firmware`（含 `sha256sums.txt`），有效期 90 天。
 
@@ -38,6 +38,30 @@ overlay/etc/banner
 
 构建时会先合并 [openwrt-files/files-clean-ar](https://github.com/gl-inet/openwrt-files/tree/master/files-clean-ar)（默认 Wi-Fi SSID `GL.iNet`、密码 `goodlife`），再用 `overlay/` 覆盖同名文件。不要把 `.gitkeep` 或 `README*` 放进会覆盖系统配置的目录，它们会被构建脚本忽略。
 
+## PLC 调试网关
+
+固件默认集成了串口/协议网关工具：`ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils`，以及常见 USB 转串口芯片驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM）和 `openvpn-openssl`。
+
+**串口 PLC（RS232/RS485，通用 Modbus RTU）**
+
+1. USB 转串口线接 GL-MiFi 的 USB 口，线另一端接 PLC 编程/通讯口。
+2. `overlay/etc/init.d/plc-gateway` 会在开机后等待 `/dev/ttyUSB0`（或 `/dev/ttyACM0`）出现，自动启动 `ser2net`。
+3. 默认配置 `overlay/etc/ser2net.conf`：把串口以 **9600 8N1 原始字节流** 透传到 **TCP 2000**，不解析协议，因此兼容 Modbus RTU、西门子 PPI、三菱编程口等。
+4. 电脑端用虚拟串口软件（如 HW VSP3、Moxa NPort Virtual Comm Driver）把 `GL-MiFi 的 IP:2000` 映射为本地 COM 口，再用 Step 7-Micro/WIN、GX Works、Modbus Poll 等选择该 COM 口调试。也可直接用支持 TCP 透传的 Modbus 调试工具连接。
+
+若 PLC 串口参数不是 9600 8N1，刷机后编辑 `/etc/ser2net.conf` 并重启服务：
+
+```sh
+/etc/init.d/plc-gateway restart
+```
+
+**以太网 PLC**
+
+1. 网线接 GL-MiFi 唯一的以太网口，把 GL-MiFi 的 LAN IP 改到 PLC 同网段（例如 PLC 为 `192.168.2.10`，执行 `uci set network.lan.ipaddr=192.168.2.1; uci commit network; /etc/init.d/network restart`）。
+2. 远程电脑通过 OpenVPN 连入 GL-MiFi 后，直接用 TIA Portal / Modbus Poll（Modbus TCP）访问 PLC 的 IP。
+
+⚠️ GL-MiFi 只有 1 个以太网口（无独立 WAN/LAN），接以太网 PLC 时设备上网依靠 4G 模块；16MB Flash 也不宜再增加大量软件包。
+
 ## 固件文件与刷机
 
 产物位于 `bin/ar71xx/`，常见文件名：
@@ -47,7 +71,7 @@ overlay/etc/banner
 | `openwrt-ar71xx-generic-gl-mifi-squashfs-sysupgrade.bin` | 在已运行的 OpenWrt / GL.iNet Web 后台「本地升级」中直接上传；也可用于 U-Boot / 串口 TFTP 恢复（当前 `GL-MIFI` profile 只生成 sysupgrade 镜像，不单独生成 factory 镜像） |
 | `sha256sums.txt` | 固件校验值 |
 
-升级时建议**不勾选「保留配置」**，避免新旧版本 UCI 配置不兼容导致无法联网。若刷机后异常，可进入 U-Boot 用 `factory.bin` 救砖。
+升级时建议**不勾选「保留配置」**，避免新旧版本 UCI 配置不兼容导致无法联网。若刷机后异常，可进入 U-Boot 通过串口/TFTP 刷入同一 `sysupgrade.bin` 恢复。
 
 ## 参考
 

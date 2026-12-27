@@ -1,0 +1,51 @@
+#!/bin/sh /etc/rc.common
+# Start ser2net serial-to-TCP gateway for PLC debugging
+# Default port: TCP 2000, 9600 8N1 raw (see /etc/ser2net.conf)
+
+START=95
+STOP=10
+USE_PROCD=0
+
+PROG=/usr/sbin/ser2net
+CONF=/etc/ser2net.conf
+RUNTIME_CONF=/tmp/ser2net.conf
+
+find_device() {
+	local d
+	for d in /dev/ttyUSB0 /dev/ttyACM0; do
+		[ -c "$d" ] && echo "$d" && return 0
+	done
+	return 1
+}
+
+start() {
+	[ -x "$PROG" ] || return 0
+	[ -f "$CONF" ] || return 0
+
+	local dev i=0
+	while [ "$i" -lt 15 ]; do
+		dev="$(find_device)" && break
+		sleep 1
+		i=$((i + 1))
+	done
+
+	if [ -z "$dev" ]; then
+		echo "plc-gateway: no /dev/ttyUSB0 or /dev/ttyACM0 found; ser2net not started" >&2
+		return 0
+	fi
+
+	killall ser2net 2>/dev/null
+	sed "s|/dev/ttyUSB0|$dev|g" "$CONF" > "$RUNTIME_CONF"
+	"$PROG" -c "$RUNTIME_CONF"
+	echo "plc-gateway: serial $dev -> TCP 2000 started"
+}
+
+stop() {
+	killall ser2net 2>/dev/null
+	rm -f "$RUNTIME_CONF"
+}
+
+restart() {
+	stop
+	start
+}
