@@ -20,7 +20,7 @@ env:
   TZ: Asia/Shanghai
   IMAGEBUILDER_REPO: https://github.com/gl-inet/imagebuilder-cc-ar71xx.git
   FILES_REPO: https://github.com/gl-inet/openwrt-files.git
-  DEFAULT_PACKAGES: "luci luci-i18n-base-zh-cn luci-proto-3g comgt chat usb-modeswitch kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-net-qmi-wwan uqmi kmod-usb-acm kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat ser2net socat minicom microcom netcat tcpdump usbutils kmod-usb-serial-ch341 kmod-usb-serial-cp210x kmod-usb-serial-ftdi kmod-usb-serial-pl2303 kmod-tun openvpn-openssl luci-app-openvpn"
+  DEFAULT_PACKAGES: "luci luci-i18n-base-zh-cn luci-proto-3g comgt chat usb-modeswitch kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-net-qmi-wwan uqmi kmod-usb-acm kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat ser2net socat minicom microcom netcat tcpdump usbutils kmod-usb-serial-ch341 kmod-usb-serial-cp210x kmod-usb-serial-ftdi kmod-usb-serial-pl2303"
 
 jobs:
   build:

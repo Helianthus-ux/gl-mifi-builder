@@ -40,7 +40,7 @@ overlay/etc/banner
 
 ## PLC 调试网关
 
-固件默认集成了串口/协议网关工具：`ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils`，以及常见 USB 转串口芯片驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM）和 `openvpn-openssl`。
+固件默认集成了串口/协议网关工具：`ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils`，以及常见 USB 转串口芯片驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM）。
 
 **串口 PLC（RS232/RS485，通用 Modbus RTU）**
 
@@ -55,10 +55,12 @@ overlay/etc/banner
 /etc/init.d/plc-gateway restart
 ```
 
-**以太网 PLC**
+**以太网 PLC（现场局域网直连）**
 
 1. 网线接 GL-MiFi 唯一的以太网口，把 GL-MiFi 的 LAN IP 改到 PLC 同网段（例如 PLC 为 `192.168.2.10`，执行 `uci set network.lan.ipaddr=192.168.2.1; uci commit network; /etc/init.d/network restart`）。
-2. 远程电脑通过 OpenVPN 连入 GL-MiFi 后，直接用 TIA Portal / Modbus Poll（Modbus TCP）访问 PLC 的 IP。
+2. 电脑连上 GL-MiFi 的 Wi-Fi（`GL.iNet` / `goodlife`），Wi-Fi 与以太网口同属 LAN 桥接，直接用 TIA Portal / Modbus Poll（Modbus TCP）访问 PLC 的 IP。
+
+若需要经 4G 远程访问以太网 PLC，请勿把 PLC 调试端口直接暴露到公网（S7 / MC / Modbus TCP 协议均无认证），建议改用上面的串口透传方案，或另配独立的安全接入设备。
 
 ⚠️ GL-MiFi 只有 1 个以太网口（无独立 WAN/LAN），接以太网 PLC 时设备上网依靠 4G 模块；16MB Flash 也不宜再增加大量软件包。
 
