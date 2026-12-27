@@ -53,7 +53,8 @@ jobs:
         run: git clone --depth 1 "$IMAGEBUILDER_REPO" ib
 
       - name: Verify ImageBuilder profile
-        run: grep -q '^Target-Profile: GL-MIFI$' ib/.targetinfo
+        run: |
+          grep -q '^Target-Profile: GL-MIFI$' ib/.targetinfo
 
       - name: Download GL.iNet default config files
         run: git clone --depth 1 "$FILES_REPO" openwrt-files
