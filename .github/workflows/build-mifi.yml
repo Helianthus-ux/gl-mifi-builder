@@ -1,0 +1,106 @@
+name: Build GL-MiFi Firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Space-separated package list (must exist in the ImageBuilder)"
+        required: true
+        default: "luci luci-i18n-base-zh-cn luci-proto-3g comgt chat usb-modeswitch kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-net-qmi-wwan uqmi kmod-usb-acm kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat"
+      publish_release:
+        description: "Create a GitHub Release with the firmware"
+        type: boolean
+        required: false
+        default: false
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README.md"
+      - "overlay/**"
+
+permissions:
+  contents: write
+
+env:
+  TZ: Asia/Shanghai
+  IMAGEBUILDER_REPO: https://github.com/gl-inet/imagebuilder-cc-ar71xx.git
+  FILES_REPO: https://github.com/gl-inet/openwrt-files.git
+  DEFAULT_PACKAGES: "luci luci-i18n-base-zh-cn luci-proto-3g comgt chat usb-modeswitch kmod-usb-serial-option kmod-usb-serial-wwan kmod-usb-net-qmi-wwan uqmi kmod-usb-acm kmod-usb-storage kmod-fs-ext4 kmod-fs-vfat"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential git wget curl ca-certificates rsync \
+            gawk flex quilt unzip zlib1g-dev libncurses5-dev libssl-dev subversion python3
+
+      - name: Cache ImageBuilder
+        id: cache-ib
+        uses: actions/cache@v4
+        with:
+          path: ib
+          key: gl-mifi-imagebuilder-cc1505-ar71xx-v1
+
+      - name: Download GL.iNet ImageBuilder
+        if: steps.cache-ib.outputs.cache-hit != 'true'
+        run: git clone --depth 1 "$IMAGEBUILDER_REPO" ib
+
+      - name: Verify ImageBuilder profile
+        run: grep -q '^Target-Profile: GL-MIFI$' ib/.targetinfo
+
+      - name: Download GL.iNet default config files
+        run: git clone --depth 1 "$FILES_REPO" openwrt-files
+
+      - name: Merge default files and overlay
+        run: |
+          mkdir -p ib/files
+          cp -a openwrt-files/files-clean-ar/. ib/files/
+          rsync -a --exclude='README*' --exclude='.gitkeep' overlay/ ib/files/
+
+      - name: Build GL-MiFi firmware
+        run: |
+          cd ib
+          PACKAGES="${{ github.event.inputs.packages || env.DEFAULT_PACKAGES }}"
+          make image PROFILE=GL-MIFI PACKAGES="$PACKAGES" FILES=files/
+          ls -lh bin/ar71xx/*gl-mifi*
+
+      - name: Generate checksums and summary
+        run: |
+          cd ib/bin/ar71xx
+          sha256sum *gl-mifi* > sha256sums.txt
+          {
+            echo "## GL-MiFi 固件编译完成"
+            echo ""
+            echo "| 文件 | 大小 |"
+            echo "| --- | --- |"
+            for f in *gl-mifi* sha256sums.txt; do
+              echo "| \`$f\` | $(du -h "$f" | cut -f1) |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gl-mifi-firmware
+          path: |
+            ib/bin/ar71xx/*gl-mifi*
+            ib/bin/ar71xx/sha256sums.txt
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "mifi-${{ github.run_number }}" \
+            ib/bin/ar71xx/*gl-mifi* ib/bin/ar71xx/sha256sums.txt \
+            --title "GL-MiFi Firmware #${{ github.run_number }}" \
+            --generate-notes
