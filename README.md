@@ -46,17 +46,24 @@ overlay/etc/banner
 
 1. USB 转串口线一端接 GL-MiFi 的 USB 口，另一端接 PLC 编程/通讯口。
 2. 浏览器打开 GL-MiFi 管理页（默认 `http://192.168.1.1`），进入 **网络 → PLC 串口网关**。
-3. 按 PLC 实际串口参数填写下表各项，点 **保存并应用**。默认 9600 8N1、TCP 2000，以原始字节流透传，不解析协议，因此同样兼容西门子 PPI、三菱编程口等。
-4. 电脑端用虚拟串口软件（HW VSP3 / Moxa NPort Virtual Comm Driver，均为图形界面）把 `GL-MiFi IP:TCP 端口` 映射为本地 COM 口，再用 Step 7-Micro/WIN、GX Works、Modbus Poll 选择该 COM 口调试。
+3. 按 PLC 实际串口参数填写下表各项，点 **保存并应用**。默认 **19200 8E1**（信捷 XD/XC 系列 Modbus RTU 常用）、TCP 2000，以原始字节流透传，不解析协议，因此同样兼容西门子 PPI、三菱编程口等。
+4. 电脑端用虚拟串口软件（HW VSP3 / Moxa NPort Virtual Comm Driver，均为图形界面）把 `GL-MiFi IP:TCP 端口` 映射为本地 COM 口，再用 XDPPro、Step 7-Micro/WIN、GX Works、Modbus Poll 选择该 COM 口调试。
 
 | 网页字段 | 默认值 | 说明 |
 | --- | --- | --- |
-| Enable gateway | 勾选 | 取消勾选即可关闭网关 |
-| Serial device | `/dev/ttyUSB0` | USB 转串口多为 `ttyUSB0`，CDC-ACM 为 `ttyACM0` |
-| Baud rate | 9600 | 与 PLC 波特率一致 |
-| Parity / Data bits / Stop bits | None / 8 / 1 | 即 9600 8N1 |
-| TCP port | 2000 | 电脑虚拟串口连接此端口 |
-| Idle timeout | 0 | 0 表示空闲不断开 |
+| 启用网关 | 勾选 | 取消勾选即可关闭网关 |
+| 串口设备 | `/dev/ttyUSB0` | USB 转串口多为 `ttyUSB0`，CDC-ACM 为 `ttyACM0` |
+| 波特率 | 19200 | 与 PLC 波特率一致；部分信捷老机型为 9600 |
+| 校验位 / 数据位 / 停止位 | 偶校验 / 8 / 1 | 即 19200 8E1 |
+| TCP 端口 | 2000 | 电脑虚拟串口连接此端口 |
+| 空闲超时（秒） | 0 | 0 表示空闲不断开 |
+
+**信捷（XINJE）PLC 专用接线与设置**
+
+- **线材**：XD/XC/XL 系列编程口是 **Mini DIN 8 针圆口（RS232）**，需信捷专用 **XVP 线**（或 DVP 三线线）接到 DB9，再加一根 USB 转 RS232 线接入 GL-MiFi 的 USB 口；不能拿普通 DB9 线直接插 PLC。部分机型（如 XD1/XD2/XL1）的 COM0 是 RS232，其他口可能是 RS485，以面板标注为准。
+- **参数**：默认 **19200 / 8 / 偶校验 / 1**；若连不上，在网页改试 **9600 8E1** 或 **9600 8N1**。在 XDPPro 的「选项 → 软件串口设置」中新建 COM 串口（协议 Modbus，站号默认 1），点「自动搜索」可自动探测参数。
+- **以太网型信捷 PLC**（如 XD5E/XDME/XDH 带 RJ45 网口）：默认 IP 常为 `192.168.6.6`，走上面「以太网 PLC」的网页直连方式；注意部分信捷 RJ45 形状的接口其实是 RS232/RS485 或 EtherCAT，不是以太网，看面板标注区分。
+- 固件内置 CH340/CP210x/FTDI/PL2303 驱动，XVP/DVP 线配的 USB 转 RS232 线即插即用。
 
 **以太网 PLC（网页配置，现场局域网直连）**
 

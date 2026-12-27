@@ -1,5 +1,5 @@
 local m = Map("plcgw", _("PLC 串口网关"),
-	_("将 USB 串口转发到 TCP 端口，用于 PLC 调试。请按 PLC 实际串口参数设置，然后点击「保存并应用」，无需命令行操作。"))
+	_("将 USB 串口转发到 TCP 端口，用于 PLC 调试。默认 19200 8E1（信捷 XD/XC 系列常用），请按 PLC 实际串口参数设置，然后点击「保存并应用」，无需命令行操作。"))
 
 local s = m:section(TypedSection, "gateway", _("网关设置"))
 s.addremove = false
@@ -9,20 +9,20 @@ local en = s:option(Flag, "enabled", _("启用网关"))
 en.default = "1"
 
 local dev = s:option(Value, "device", _("串口设备"),
-	_("USB 转串口通常为 /dev/ttyUSB0；CDC-ACM 设备为 /dev/ttyACM0。"))
+	_("USB 转串口通常为 /dev/ttyUSB0；CDC-ACM 设备为 /dev/ttyACM0。信捷 PLC 需配 XVP/DVP 编程线 + USB 转 RS232。"))
 dev.default = "/dev/ttyUSB0"
 
 local baud = s:option(ListValue, "baud", _("波特率"))
 for _, b in ipairs({ "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200" }) do
 	baud:value(b, b)
 end
-baud.default = "9600"
+baud.default = "19200"
 
 local parity = s:option(ListValue, "parity", _("校验位"))
 parity:value("NONE", _("无校验"))
 parity:value("EVEN", _("偶校验"))
 parity:value("ODD", _("奇校验"))
-parity.default = "NONE"
+parity.default = "EVEN"
 
 local databits = s:option(ListValue, "databits", _("数据位"))
 databits:value("8", "8")
