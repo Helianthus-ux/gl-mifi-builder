@@ -1,0 +1,86 @@
+<%+header%>
+<style>
+.vfd-wrap { max-width: 960px; }
+.vfd-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:14px 18px; margin-bottom:14px; }
+.vfd-card h3 { margin:0 0 10px; font-size:15px; color:#2b3440; border-bottom:1px solid #e3e6ea; padding-bottom:8px; }
+.vfd-row { display:flex; align-items:center; margin:7px 0; }
+.vfd-row label { width:170px; font-weight:600; color:#414b55; }
+.vfd-row input, .vfd-row select { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
+.vfd-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
+textarea#csv { width:100%; height:230px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; }
+.vfd-actions { margin-top:12px; }
+.vfd-actions button { height:34px; padding:0 18px; margin-right:10px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
+.vfd-actions button.primary { background:linear-gradient(#2e83e8,#1b6ac9); border-color:#155aa8; color:#fff; }
+.vfd-actions button.danger { background:linear-gradient(#e36c5a,#c94531); border-color:#a83828; color:#fff; }
+.vfd-warn { background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; padding:10px 14px; font-size:12px; line-height:1.7; margin-bottom:14px; }
+.vfd-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; }
+</style>
+<div class="vfd-wrap">
+  <h2><%:变频器批量参数下载%></h2>
+  <div class="vfd-warn">
+    <strong><%:安全提示：%></strong><%:批量写入会直接修改变频器参数，错误寄存器或数值可能造成电机异常运行或设备损坏。请先核对变频器手册的寄存器地址与倍率，务必先用「仅检测从站」验证接线和站号，再执行写入；写入前请确认电机处于安全停机状态。%>
+  </div>
+  <form method="post" action="<%=url('admin/network/vfdbatch/run')%>">
+    <div class="vfd-card">
+      <h3><%:串口与总线设置%></h3>
+      <div class="vfd-row"><label for="device"><%:串口设备%></label>
+        <input id="device" name="device" value="<%=require('plcgw.batch').defaults().device%>">
+        <span class="hint"><%:RS485 总线接在 USB 转 485 模块上，通常为 /dev/ttyUSB0%></span></div>
+      <div class="vfd-row"><label for="baud"><%:波特率%></label>
+        <select id="baud" name="baud">
+          <% local d = require('plcgw.batch').defaults().baud
+             for _, b in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
+          <option value="<%=b%>" <%=d == b and 'selected' or ''%>><%=b%></option><% end %>
+        </select>
+        <span class="hint"><%:须与所有变频器的通讯波特率一致%></span></div>
+      <div class="vfd-row"><label for="parity"><%:校验位%></label>
+        <select id="parity" name="parity">
+          <% local d = require('plcgw.batch').defaults().parity %>
+          <option value="NONE" <%=d == 'NONE' and 'selected' or ''%>><%:无校验%></option>
+          <option value="EVEN" <%=d == 'EVEN' and 'selected' or ''%>><%:偶校验%></option>
+          <option value="ODD"  <%=d == 'ODD'  and 'selected' or ''%>><%:奇校验%></option>
+        </select>
+        <span class="hint"><%:数据位 8、停止位 1；变频器常为 8E1 或 8N1%></span>
+        <input type="hidden" name="databits" value="8">
+        <input type="hidden" name="stopbits" value="1"></div>
+      <div class="vfd-row"><label for="timeout"><%:响应超时（毫秒）%></label>
+        <input id="timeout" name="timeout" value="1000" style="width:90px">
+        <span class="hint"><%:重试%></span>
+        <input id="retries" name="retries" value="2" style="width:60px">
+        <span class="hint"><%:次；站数多可适当调大超时%></span></div>
+    </div>
+    <div class="vfd-card">
+      <h3><%:参数配方（CSV）%></h3>
+      <div class="vfd-row"><label for="csvfile"><%:导入 CSV 文件%></label>
+        <input id="csvfile" type="file" accept=".csv,.txt">
+        <span class="hint"><%:选择本地文件后自动填入下方文本框，无需命令行%></span></div>
+      <textarea id="csv" name="csv" placeholder="station,address,value,scale,func&#10;1,0x0001,50.00,100,06&#10;2,0x0001,50.00,100,06"><%:
+# 站号,寄存器地址,数值,倍率,功能码(06或10)
+# 寄存器值 = 数值 × 倍率；# 开头为注释
+station,address,value,scale,func
+1,0x0001,50.00,100,06
+2,0x0001,50.00,100,06
+%></textarea>
+      <div class="vfd-actions">
+        <button type="submit" name="mode" value="dry"><%:仅检测从站（只读，不写入）%></button>
+        <button type="submit" name="mode" value="write" class="danger" onclick="return confirm('确认按配方写入变频器参数？请先确保电机安全停机并核对寄存器地址。')"><%:开始批量下载参数（写入）%></button>
+      </div>
+    </div>
+  </form>
+  <div class="vfd-note">
+    <strong><%:通用说明：%></strong><%:本功能基于标准 Modbus RTU（功能码 06 写单寄存器 / 10 写单寄存器，协议帧由设备直接生成）。不同品牌变频器的参数寄存器地址与倍率请查阅各自手册后修改配方。执行时会自动暂停「PLC 串口网关」的透明透传以释放同一串口，完成后自动恢复。%>
+  </div>
+</div>
+<script>
+(function(){
+  var f = document.getElementById('csvfile');
+  if (!f) return;
+  f.onchange = function(){
+    if (!f.files || !f.files[0]) return;
+    var r = new FileReader();
+    r.onload = function(){ document.getElementById('csv').value = r.result; };
+    r.readAsText(f.files[0]);
+  };
+})();
+</script>
+<%+footer%>

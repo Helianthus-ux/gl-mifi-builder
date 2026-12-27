@@ -1,0 +1,67 @@
+<%+header%>
+<style>
+.vfd-wrap { max-width: 1000px; }
+.vfd-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:14px 18px; margin-bottom:14px; }
+.vfd-sum { font-size:14px; margin:0 0 10px; }
+.vfd-ok { color:#237a3b; font-weight:600; }
+.vfd-fail { color:#c0392b; font-weight:600; }
+table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; }
+table.vfd-tbl th, table.vfd-tbl td { border:1px solid #dde1e5; padding:6px 9px; text-align:left; }
+table.vfd-tbl th { background:#f1f3f5; color:#36414c; }
+table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
+.vfd-back { display:inline-block; margin-top:6px; padding:7px 18px; background:linear-gradient(#2e83e8,#1b6ac9); border:1px solid #155aa8; color:#fff; border-radius:2px; text-decoration:none; font-size:13px; font-weight:600; }
+.vfd-err { background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; padding:10px 14px; font-size:13px; margin-bottom:10px; }
+</style>
+<div class="vfd-wrap">
+  <h2><%:批量下载结果%></h2>
+  <div class="vfd-card">
+    <% if res.error then %>
+      <div class="vfd-err"><strong><%:执行失败：%></strong><%=res.error%></div>
+    <% end %>
+    <% if res.csv_empty then %>
+      <div class="vfd-err"><%:配方为空或没有有效行，请返回重新填写 CSV。%></div>
+    <% end %>
+    <% for _, e in ipairs(res.parse_errs or {}) do %>
+      <div class="vfd-err"><%=e%></div>
+    <% end %>
+    <p class="vfd-sum">
+      <%:模式：%><strong><%=res.mode == 'dry' and '仅检测从站（只读）' or '批量写入参数'%></strong>
+      &nbsp;&nbsp;<%:总计：%><%=res.total%>
+      &nbsp;&nbsp;<span class="vfd-ok"><%:成功：%><%=res.ok_count%></span>
+      &nbsp;&nbsp;<span class="vfd-fail"><%:失败：%><%=res.fail_count%></span>
+      &nbsp;&nbsp;<%:串口：%><%=res.opts.device%> / <%=res.opts.baud%> <%=res.opts.parity%>
+    </p>
+    <% if #res.rows > 0 then %>
+    <table class="vfd-tbl">
+      <tr>
+        <% if res.mode == 'dry' then %>
+          <th><%:站号%></th><th><%:检测结果%></th>
+        <% else %>
+          <th><%:行号%></th><th><%:站号%></th><th><%:寄存器%></th>
+          <th><%:设定值%></th><th><%:倍率%></th><th><%:写入值(HEX)%></th>
+          <th><%:功能码%></th><th><%:结果%></th>
+        <% end %>
+      </tr>
+      <% for _, r in ipairs(res.rows) do %>
+      <tr>
+        <% if res.mode == 'dry' then %>
+          <td><%=r.station%></td>
+          <td class="<%=r.ok and 'vfd-ok' or 'vfd-fail'%>"><%=r.msg%></td>
+        <% else %>
+          <td><%=r.line%></td>
+          <td><%=r.station or '-'%></td>
+          <td><%=r.address and string.format('0x%04X', r.address) or '-'%></td>
+          <td><%=r.value or '-'%></td>
+          <td><%=r.scale or '-'%></td>
+          <td><%=r.regval and string.format('0x%04X', r.regval) or '-'%></td>
+          <td><%=r.func and string.format('%02X', r.func) or '-'%></td>
+          <td class="<%=r.ok and 'vfd-ok' or 'vfd-fail'%>"><%=r.msg%></td>
+        <% end %>
+      </tr>
+      <% end %>
+    </table>
+    <% end %>
+  </div>
+  <a class="vfd-back" href="<%=url('admin/network/vfdbatch')%>"><%:返回修改配方%></a>
+</div>
+<%+footer%>
