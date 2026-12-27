@@ -20,7 +20,7 @@ GL-MiFi 是 2016 年前后的设备，官方提供的完整源码（`domino-team
    - `publish_release`：勾选后同时创建 GitHub Release，方便长期保存下载链接。
 3. 编译完成后，在本次运行页面底部的 **Artifacts** 下载 `gl-mifi-firmware`（含 `sha256sums.txt`），有效期 90 天。
 
-推送到 `main` 分支也会自动触发一次默认编译。
+本仓库已关闭 `push` 自动触发，只有手动点击 **Run workflow** 才会编译。
 
 ## 定制固件
 

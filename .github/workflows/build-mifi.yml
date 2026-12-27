@@ -12,11 +12,6 @@ on:
         type: boolean
         required: false
         default: false
-  push:
-    branches: [main]
-    paths-ignore:
-      - "README.md"
-      - "overlay/**"
 
 permissions:
   contents: write
