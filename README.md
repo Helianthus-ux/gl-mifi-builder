@@ -38,27 +38,30 @@ overlay/etc/banner
 
 构建时会先合并 [openwrt-files/files-clean-ar](https://github.com/gl-inet/openwrt-files/tree/master/files-clean-ar)（默认 Wi-Fi SSID `GL.iNet`、密码 `goodlife`），再用 `overlay/` 覆盖同名文件。不要把 `.gitkeep` 或 `README*` 放进会覆盖系统配置的目录，它们会被构建脚本忽略。
 
-## PLC 调试网关
+## PLC 调试网关（全网页操作，无需命令行）
 
-固件默认集成了串口/协议网关工具：`ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils`，以及常见 USB 转串口芯片驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM）。
+固件内置 LuCI 页面 **网络 → PLC Serial Gateway**，串口参数与网关启停全部在浏览器里设置，点「保存并应用」立即生效，开机也会按网页里保存的参数自动启动。底层集成 `ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils` 及常见 USB 转串口驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM）。
 
 **串口 PLC（RS232/RS485，通用 Modbus RTU）**
 
-1. USB 转串口线接 GL-MiFi 的 USB 口，线另一端接 PLC 编程/通讯口。
-2. `overlay/etc/init.d/plc-gateway` 会在开机后等待 `/dev/ttyUSB0`（或 `/dev/ttyACM0`）出现，自动启动 `ser2net`。
-3. 默认配置 `overlay/etc/ser2net.conf`：把串口以 **9600 8N1 原始字节流** 透传到 **TCP 2000**，不解析协议，因此兼容 Modbus RTU、西门子 PPI、三菱编程口等。
-4. 电脑端用虚拟串口软件（如 HW VSP3、Moxa NPort Virtual Comm Driver）把 `GL-MiFi 的 IP:2000` 映射为本地 COM 口，再用 Step 7-Micro/WIN、GX Works、Modbus Poll 等选择该 COM 口调试。也可直接用支持 TCP 透传的 Modbus 调试工具连接。
+1. USB 转串口线一端接 GL-MiFi 的 USB 口，另一端接 PLC 编程/通讯口。
+2. 浏览器打开 GL-MiFi 管理页（默认 `http://192.168.1.1`），进入 **网络 → PLC Serial Gateway**。
+3. 按 PLC 实际串口参数填写下表各项，点 **保存并应用**。默认 9600 8N1、TCP 2000，以原始字节流透传，不解析协议，因此同样兼容西门子 PPI、三菱编程口等。
+4. 电脑端用虚拟串口软件（HW VSP3 / Moxa NPort Virtual Comm Driver，均为图形界面）把 `GL-MiFi IP:TCP 端口` 映射为本地 COM 口，再用 Step 7-Micro/WIN、GX Works、Modbus Poll 选择该 COM 口调试。
 
-若 PLC 串口参数不是 9600 8N1，刷机后编辑 `/etc/ser2net.conf` 并重启服务：
+| 网页字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| Enable gateway | 勾选 | 取消勾选即可关闭网关 |
+| Serial device | `/dev/ttyUSB0` | USB 转串口多为 `ttyUSB0`，CDC-ACM 为 `ttyACM0` |
+| Baud rate | 9600 | 与 PLC 波特率一致 |
+| Parity / Data bits / Stop bits | None / 8 / 1 | 即 9600 8N1 |
+| TCP port | 2000 | 电脑虚拟串口连接此端口 |
+| Idle timeout | 0 | 0 表示空闲不断开 |
 
-```sh
-/etc/init.d/plc-gateway restart
-```
+**以太网 PLC（网页配置，现场局域网直连）**
 
-**以太网 PLC（现场局域网直连）**
-
-1. 网线接 GL-MiFi 唯一的以太网口，把 GL-MiFi 的 LAN IP 改到 PLC 同网段（例如 PLC 为 `192.168.2.10`，执行 `uci set network.lan.ipaddr=192.168.2.1; uci commit network; /etc/init.d/network restart`）。
-2. 电脑连上 GL-MiFi 的 Wi-Fi（`GL.iNet` / `goodlife`），Wi-Fi 与以太网口同属 LAN 桥接，直接用 TIA Portal / Modbus Poll（Modbus TCP）访问 PLC 的 IP。
+1. 网线接 GL-MiFi 唯一的以太网口，在网页 **网络 → 接口 → LAN** 把 IPv4 地址改到 PLC 同网段（如 PLC 为 `192.168.2.10`，则设 GL-MiFi 为 `192.168.2.1`），保存并应用。
+2. 电脑连上 GL-MiFi 的 Wi-Fi（`GL.iNet` / `goodlife`），Wi-Fi 与以太网口同属 LAN 桥接，直接在 TIA Portal / Modbus Poll（Modbus TCP）中填 PLC 的 IP。
 
 若需要经 4G 远程访问以太网 PLC，请勿把 PLC 调试端口直接暴露到公网（S7 / MC / Modbus TCP 协议均无认证），建议改用上面的串口透传方案，或另配独立的安全接入设备。
 

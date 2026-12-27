@@ -59,7 +59,7 @@ jobs:
           mkdir -p ib/files
           cp -a openwrt-files/files-clean-ar/. ib/files/
           rsync -a --exclude='README*' --exclude='.gitkeep' overlay/ ib/files/
-          chmod +x ib/files/etc/init.d/plc-gateway
+          chmod +x ib/files/etc/init.d/plcgw
 
       - name: Build GL-MiFi firmware
         run: |
