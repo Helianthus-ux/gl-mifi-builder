@@ -40,12 +40,12 @@ overlay/etc/banner
 
 ## PLC 调试网关（全网页操作，无需命令行）
 
-固件内置 LuCI 页面 **网络 → PLC Serial Gateway**，串口参数与网关启停全部在浏览器里设置，点「保存并应用」立即生效，开机也会按网页里保存的参数自动启动。底层集成 `ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils` 及常见 USB 转串口驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM）。
+固件内置全中文 LuCI 页面 **网络 → PLC 串口网关**，串口参数与网关启停全部在浏览器里设置，点「保存并应用」立即生效，开机也会按网页里保存的参数自动启动。底层集成 `ser2net`、`socat`、`minicom`、`microcom`、`netcat`、`tcpdump`、`usbutils` 及常见 USB 转串口驱动（CH340、CP210x、FTDI、PL2303、CDC-ACM），并已包含 LuCI 简体中文语言包；若系统菜单仍显示英文，可在 **系统 → 语言（System → Language）** 中选择「简体中文」。
 
 **串口 PLC（RS232/RS485，通用 Modbus RTU）**
 
 1. USB 转串口线一端接 GL-MiFi 的 USB 口，另一端接 PLC 编程/通讯口。
-2. 浏览器打开 GL-MiFi 管理页（默认 `http://192.168.1.1`），进入 **网络 → PLC Serial Gateway**。
+2. 浏览器打开 GL-MiFi 管理页（默认 `http://192.168.1.1`），进入 **网络 → PLC 串口网关**。
 3. 按 PLC 实际串口参数填写下表各项，点 **保存并应用**。默认 9600 8N1、TCP 2000，以原始字节流透传，不解析协议，因此同样兼容西门子 PPI、三菱编程口等。
 4. 电脑端用虚拟串口软件（HW VSP3 / Moxa NPort Virtual Comm Driver，均为图形界面）把 `GL-MiFi IP:TCP 端口` 映射为本地 COM 口，再用 Step 7-Micro/WIN、GX Works、Modbus Poll 选择该 COM 口调试。
 
