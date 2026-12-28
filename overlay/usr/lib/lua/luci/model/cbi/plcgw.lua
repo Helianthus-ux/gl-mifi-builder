@@ -1,3 +1,6 @@
+local ports = require "plcgw.ports"
+local uci = require "luci.model.uci".cursor()
+
 local m = Map("plcgw", _("PLC 串口网关"),
 	_("将 USB 串口转发到 TCP 端口，用于 PLC 调试。默认 19200 8E1（信捷 XD/XC 系列常用），请按 PLC 实际串口参数设置，然后点击「保存并应用」，无需命令行操作。"))
 
@@ -8,9 +11,19 @@ s.anonymous = true
 local en = s:option(Flag, "enabled", _("启用网关"))
 en.default = "1"
 
-local dev = s:option(Value, "device", _("串口设备"),
-	_("USB 转串口通常为 /dev/ttyUSB0；CDC-ACM 设备为 /dev/ttyACM0。信捷 PLC 需配 XVP/DVP 编程线 + USB 转 RS232。"))
-dev.default = "/dev/ttyUSB0"
+local cur_dev = uci:get("plcgw", "main", "device") or "auto"
+local dev = s:option(ListValue, "device", _("串口设备"),
+	_("内置 4G 模块占用 ttyUSB0~ttyUSB4；选「自动选择外接串口」即可跳过它们，也可手动指定实际插入的 USB 转串口设备。信捷 PLC 需配 XVP/DVP 编程线 + USB 转 RS232。"))
+dev:value("auto", _("自动选择外接串口（推荐）"))
+local seen = { auto = true }
+for _, p in ipairs(ports.list()) do
+	if not seen[p.name] then
+		seen[p.name] = true
+		dev:value(p.name, p.name .. (p.modem and _("（内置 4G 模块，勿选）") or _("（外接串口）")))
+	end
+end
+if cur_dev ~= "" and not seen[cur_dev] then dev:value(cur_dev, cur_dev) end
+dev.default = "auto"
 
 local baud = s:option(ListValue, "baud", _("波特率"))
 for _, b in ipairs({ "1200", "2400", "4800", "9600", "19200", "38400", "57600", "115200" }) do

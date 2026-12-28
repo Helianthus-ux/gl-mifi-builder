@@ -1,6 +1,6 @@
 config gateway 'main'
 	option enabled '1'
-	option device '/dev/ttyUSB0'
+	option device 'auto'
 	option baud '19200'
 	option parity 'EVEN'
 	option databits '8'

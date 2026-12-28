@@ -2,6 +2,7 @@
 local nixio = require "nixio"
 local mb = require "plcgw.modbus"
 local mon = require "plcgw.monitor"
+local ports = require "plcgw.ports"
 
 -- Parse `uci -q show vfdmon` into sections[name][key] without depending on luci.model.uci
 local function load_uci()
@@ -82,8 +83,15 @@ while true do
 				end
 				it.channel_name = ch.label
 			end
-			local fd, serr = mb.open_serial(ch.cfg.device, ch.cfg.baud,
-				ch.cfg.parity, ch.cfg.databits or "8", ch.cfg.stopbits or "1")
+			local dev = ch.cfg.device
+			if not dev or dev == "" or dev == "auto" then dev = ports.pick_default() end
+			local fd, serr
+			if dev then
+				fd, serr = mb.open_serial(dev, ch.cfg.baud,
+					ch.cfg.parity, ch.cfg.databits or "8", ch.cfg.stopbits or "1")
+			else
+				serr = "未检测到外接 USB 串口（已自动排除内置 4G 模块端口）"
+			end
 			if fd then
 				for _, it in ipairs(items) do
 					if not it.err and it.key then

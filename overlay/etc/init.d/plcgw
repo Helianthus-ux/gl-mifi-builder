@@ -13,35 +13,45 @@ uciget() {
 	uci -q get "plcgw.main.$1"
 }
 
+# "auto" selects the external USB-serial port, skipping GL-MiFi's internal 4G modem
+resolve_dev() {
+	if [ "$1" = "auto" ] || [ -z "$1" ]; then
+		lua -e 'package.path="/usr/lib/lua/?.lua;"..package.path; local p=require("plcgw.ports"); local d=p.pick_default(); if d then io.write(d) end' 2>/dev/null
+	else
+		printf '%s' "$1"
+	fi
+}
+
 start() {
 	[ -x "$PROG" ] || return 0
 	local en dev baud parity databits stopbits port timeout
 	en="$(uciget enabled)"
 	[ "$en" = "1" ] || return 0
 
-	dev="$(uciget device)";      dev="${dev:-/dev/ttyUSB0}"
-	baud="$(uciget baud)";       baud="${baud:-9600}"
-	parity="$(uciget parity)";   parity="${parity:-NONE}"
+	dev="$(uciget device)";      dev="${dev:-auto}"
+	baud="$(uciget baud)";       baud="${baud:-19200}"
+	parity="$(uciget parity)";   parity="${parity:-EVEN}"
 	databits="$(uciget databits)"; databits="${databits:-8}"
 	stopbits="$(uciget stopbits)"; stopbits="${stopbits:-1}"
 	port="$(uciget port)";       port="${port:-2000}"
 	timeout="$(uciget timeout)"; timeout="${timeout:-0}"
 
-	# Wait up to 15s for the USB serial adapter to appear
-	local i=0
+	# Wait up to 15s for the external USB serial adapter to appear
+	local resolved="" i=0
 	while [ "$i" -lt 15 ]; do
-		[ -c "$dev" ] && break
+		resolved="$(resolve_dev "$dev")"
+		[ -n "$resolved" ] && [ -c "$resolved" ] && break
 		sleep 1
 		i=$((i + 1))
 	done
-	if [ ! -c "$dev" ]; then
-		echo "plcgw: $dev not present; gateway not started" >&2
+	if [ -z "$resolved" ] || [ ! -c "$resolved" ]; then
+		echo "plcgw: external serial port not found (device=$dev); gateway not started" >&2
 		return 0
 	fi
 
 	killall ser2net 2>/dev/null
 	printf '%s:raw:%s:%s:%s %s %sSTOPBIT %sDATABITS -XONXOFF LOCAL -RTSCTS\n' \
-		"$port" "$timeout" "$dev" "$baud" "$parity" "$stopbits" "$databits" > "$RUNTIME_CONF"
+		"$port" "$timeout" "$resolved" "$baud" "$parity" "$stopbits" "$databits" > "$RUNTIME_CONF"
 	"$PROG" -c "$RUNTIME_CONF"
 }
 

@@ -50,7 +50,7 @@ local function load_channels()
 			id = id, idx = i,
 			name = name or ("通道" .. i),
 			enabled = get("enabled", "0") == "1",
-			device = get("device", "/dev/ttyUSB" .. (i - 1)),
+			device = get("device", i == 1 and "auto" or ""),
 			baud = get("baud", "19200"),
 			parity = get("parity", "EVEN"),
 			items_file = file,
@@ -127,14 +127,16 @@ function action_apply()
 		if valid > 0 then any_valid = true end
 		mon.save_items(file, text)
 
-		local enabled = (http.formvalue(id .. "_enable") == "1") and valid > 0
-		if enabled then any_enabled = true end
 		local name = http.formvalue(id .. "_name")
 		if not name or name == "" then name = "通道" .. i end
-		local device = http.formvalue(id .. "_device") or ("/dev/ttyUSB" .. (i - 1))
+		local device = http.formvalue(id .. "_device") or ""
 		local baud = http.formvalue(id .. "_baud") or "19200"
 		local parity = http.formvalue(id .. "_parity") or "EVEN"
-		if not device:match("^[/%w_%-%.$]+$") then device = "/dev/ttyUSB" .. (i - 1) end
+		if i == 1 and device == "" then device = "auto" end
+		if device ~= "auto" and device ~= "" and not device:match("^/dev/tty[A-Z]+%d+$") then device = "" end
+		if i > 1 and device == "" then device = "" end
+		local enabled = (http.formvalue(id .. "_enable") == "1") and valid > 0 and device ~= ""
+		if enabled then any_enabled = true end
 		if not baud:match("^%d+$") then baud = "19200" end
 		if parity ~= "NONE" and parity ~= "EVEN" and parity ~= "ODD" then parity = "EVEN" end
 

@@ -2,6 +2,8 @@
 <%
 local uci = require "luci.model.uci".cursor()
 local mon = require "plcgw.monitor"
+local ports = require "plcgw.ports"
+local port_list = ports.list()
 local function cfg(k, d) return uci:get("vfdmon", "main", k) or d end
 local channels = {}
 for i = 1, 4 do
@@ -15,7 +17,7 @@ for i = 1, 4 do
     id = id, idx = i,
     name = g("name", "通道" .. i),
     enabled = g("enabled", "0") == "1",
-    device = g("device", "/dev/ttyUSB" .. (i - 1)),
+    device = g("device", i == 1 and "auto" or ""),
     baud = g("baud", "19200"),
     parity = g("parity", "EVEN"),
     text = text
@@ -105,7 +107,20 @@ table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
             <div class="vfd-row"><label>通道名称</label>
               <input name="<%=c.id%>_name" type="text" value="<%=c.name%>" style="width:160px">
               <span class="hint">串口设备</span>
-              <input name="<%=c.id%>_device" type="text" value="<%=c.device%>" style="width:160px">
+              <select name="<%=c.id%>_device" style="width:190px">
+                <% if c.idx == 1 then %>
+                <option value="auto" <%=c.device == 'auto' and 'selected' or ''%>>自动选择外接串口（推荐）</option>
+                <% end %>
+                <option value="" <%=c.device == '' and 'selected' or ''%>>未指定</option>
+                <% local seen = {}
+                   for _, p in ipairs(port_list) do
+                     if not seen[p.name] then seen[p.name] = true %>
+                <option value="<%=p.name%>" <%=c.device == p.name and 'selected' or ''%>><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
+                <% end end
+                   if c.device ~= '' and c.device ~= 'auto' and not seen[c.device] then %>
+                <option value="<%=c.device%>" selected><%=c.device%></option>
+                <% end %>
+              </select>
               <span class="hint">波特率 / 校验位</span>
               <select name="<%=c.id%>_baud">
                 <% local b = c.baud
