@@ -1,0 +1,201 @@
+<%+header%>
+<%
+local ports = require "plcgw.ports"
+local port_list = ports.list()
+%>
+<style>
+.scan-wrap { max-width: 980px; }
+.scan-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:14px 18px; margin-bottom:14px; }
+.scan-card h3 { margin:0 0 10px; font-size:15px; color:#2b3440; border-bottom:1px solid #e3e6ea; padding-bottom:8px; }
+.scan-row { display:flex; align-items:center; flex-wrap:wrap; margin:7px 0; }
+.scan-row label { width:165px; font-weight:600; color:#414b55; }
+.scan-row select, .scan-row input { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
+.scan-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
+.scan-btn { height:34px; padding:0 18px; margin-right:8px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #155aa8; background:linear-gradient(#2e83e8,#1b6ac9); color:#fff; }
+.scan-btn.gray { border-color:#b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
+.scan-btn:disabled { opacity:.55; cursor:not-allowed; }
+.scan-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; border-radius:3px; margin-bottom:14px; }
+.scan-prog { background:#f0f7ff; border:1px solid #b9d6f5; padding:12px 14px; border-radius:3px; margin-bottom:14px; display:none; }
+.bar { height:12px; background:#dce6f0; border-radius:6px; overflow:hidden; margin-top:8px; }
+.bar > div { height:100%; width:0; background:linear-gradient(#3c93f0,#1b6ac9); transition:width .3s; }
+table.scan-tbl { width:100%; border-collapse:collapse; font-size:13px; }
+table.scan-tbl th, table.scan-tbl td { border:1px solid #dde1e5; padding:6px 9px; text-align:left; }
+table.scan-tbl th { background:#f1f3f5; color:#36414c; }
+.param-chip { display:inline-block; padding:5px 10px; margin:0 8px 8px 0; border:1px solid #9bd6ac; background:#e3f5e8; color:#1f6e34; border-radius:3px; font-weight:600; font-size:13px; }
+textarea.recipe { width:100%; height:120px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; }
+</style>
+<div class="scan-wrap">
+  <h2><%:RS485 自动扫描%></h2>
+  <div class="scan-note">
+    <strong><%:只读扫描：%></strong><%:自动尝试常见波特率（4800~115200）与校验位（无/偶/奇），再扫描 1~247 号从站；全程只发 0x03 读请求，绝不写入任何参数。扫描期间会临时暂停「PLC 串口网关」与「变频器数据曲线」以独占串口，结束后自动恢复。%>
+  </div>
+  <div class="scan-card">
+    <h3><%:扫描设置%></h3>
+    <div class="scan-row"><label for="device"><%:串口设备%></label>
+      <select id="device" name="device" style="width:260px">
+        <option value="auto"><%:自动选择外接串口（推荐）%></option>
+        <% for _, p in ipairs(port_list) do %>
+        <option value="<%=p.name%>"><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
+        <% end %>
+      </select>
+      <span class="hint"><%:USB 转 RS485 线接 GL-MiFi 的 USB 口%></span></div>
+    <div class="scan-row"><label for="probe_reg"><%:探测寄存器%></label>
+      <input id="probe_reg" name="probe_reg" value="0x0000" style="width:110px">
+      <span class="hint"><%:一般保持 0x0000；有正常响应或「非法寄存器地址」异常即判定设备在线%></span></div>
+    <div class="scan-row"><label></label>
+      <button id="btn_start" class="scan-btn"><%:开始自动扫描%></button>
+      <button id="btn_stop" class="scan-btn gray" disabled><%:停止扫描%></button>
+      <span class="hint" id="msg"></span></div>
+  </div>
+  <div class="scan-prog" id="prog">
+    <div><strong id="phase"><%:正在扫描…%></strong> <span id="pct" style="margin-left:10px;color:#1b6ac9"></span> <span id="elapsed" style="margin-left:10px;color:#88929c"></span></div>
+    <div class="bar"><div id="barfill"></div></div>
+  </div>
+  <div class="scan-card" id="result_card" style="display:none">
+    <h3><%:扫描结果%></h3>
+    <div id="hint" class="scan-note" style="margin-bottom:12px"></div>
+    <div id="params_box" style="margin-bottom:12px"></div>
+    <div style="margin-bottom:12px">
+      <span style="font-weight:600;color:#414b55"><%:将识别到的串口参数应用到：%></span>
+      <button class="scan-btn gray" data-apply="plcgw" style="margin-left:8px"><%:PLC 串口网关 + 通道1%></button>
+      <button class="scan-btn gray" data-apply="ch1"><%:仅通道1%></button>
+      <button class="scan-btn gray" data-apply="ch2"><%:仅通道2%></button>
+      <span class="hint" id="apply_msg"></span>
+    </div>
+    <table class="scan-tbl" id="stations">
+      <tr><th><%:站号%></th><th><%:波特率%></th><th><%:校验位%></th><th><%:探测寄存器%></th><th><%:原始值%></th><th><%:状态说明%></th></tr>
+    </table>
+    <div style="margin-top:14px">
+      <div style="font-weight:600;color:#414b55;margin-bottom:6px"><%:在线站号配方模板（数值为占位，请勿直接写入）%></div>
+      <textarea class="recipe" id="recipe" readonly></textarea>
+      <div style="margin-top:8px">
+        <button class="scan-btn gray" id="btn_copy"><%:复制配方模板%></button>
+        <span class="hint"><%:复制到「变频器批量下载」页粘贴，再按手册填写寄存器地址与数值%></span>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var BASE = "<%=url('admin/network/rs485scan')%>";
+  var selected = null;
+  var timer = null;
+  var $ = function(id){ return document.getElementById(id); };
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function parityText(p){ return p === 'NONE' ? '无校验' : (p === 'EVEN' ? '偶校验' : '奇校验'); }
+
+  function poll(){
+    fetch(BASE + '/status', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      $('phase').textContent = d.phase_text || '正在扫描…';
+      $('pct').textContent = (d.pct || 0) + '%';
+      $('elapsed').textContent = (d.elapsed || 0) + ' 秒';
+      $('barfill').style.width = (d.pct || 0) + '%';
+      if (d.running){
+        timer = setTimeout(poll, 1500);
+        return;
+      }
+      $('btn_start').disabled = false;
+      $('btn_stop').disabled = true;
+      $('prog').style.display = 'none';
+      renderResult(d.result || {});
+    }).catch(function(){
+      $('btn_start').disabled = false;
+      $('btn_stop').disabled = true;
+      $('msg').textContent = '状态查询失败，请刷新页面重试';
+    });
+  }
+
+  function renderResult(r){
+    $('result_card').style.display = 'block';
+    $('hint').textContent = r.hint || r.error || '';
+    var params = r.params || [], stations = r.stations || [];
+    selected = params.length ? params[0] : null;
+    var phtml = '';
+    params.forEach(function(p, i){
+      phtml += '<span class="param-chip" data-i="'+i+'">'+esc(p.baud)+' bps / '+esc(parityText(p.parity))+'</span>';
+    });
+    $('params_box').innerHTML = params.length
+      ? '<div style="font-weight:600;color:#414b55;margin-bottom:6px">识别到的串口参数（点击选中）</div>' + phtml
+      : '';
+    var chips = document.querySelectorAll('.param-chip');
+    for (var i = 0; i < chips.length; i++){
+      chips[i].onclick = function(){
+        selected = params[parseInt(this.getAttribute('data-i'), 10)];
+        document.querySelectorAll('.param-chip').forEach(function(c){ c.style.opacity = '0.6'; });
+        this.style.opacity = '1';
+      };
+    }
+    var rows = '<tr><th>站号</th><th>波特率</th><th>校验位</th><th>探测寄存器</th><th>原始值</th><th>状态说明</th></tr>';
+    stations.forEach(function(s){
+      rows += '<tr><td>'+s.station+'</td><td>'+esc(s.baud)+'</td><td>'+esc(parityText(s.parity))+
+        '</td><td>'+esc(s.register)+'</td><td>'+(s.value == null ? '-' : esc(s.value))+
+        '</td><td>'+esc(s.note)+'</td></tr>';
+    });
+    if (!stations.length) rows += '<tr><td colspan="6" style="text-align:center;color:#88929c">未发现在线从站</td></tr>';
+    $('stations').innerHTML = rows;
+    var lines = ['# 自动扫描发现的在线站号（数值 0 为占位，须按变频器手册填写寄存器与数值后再写入）',
+                 'station,address,value,scale,func'];
+    stations.forEach(function(s){ lines.push(s.station + ',0x0001,0,1,06'); });
+    $('recipe').value = lines.join('\n');
+  }
+
+  $('btn_start').onclick = function(){
+    $('btn_start').disabled = true;
+    $('btn_stop').disabled = false;
+    $('prog').style.display = 'block';
+    $('result_card').style.display = 'none';
+    $('msg').textContent = '';
+    $('phase').textContent = '正在启动扫描…';
+    $('barfill').style.width = '0%';
+    fetch(BASE + '/start', {
+      method: 'POST',
+      body: 'device=' + encodeURIComponent($('device').value) + '&probe_reg=' + encodeURIComponent($('probe_reg').value),
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'}
+    }).then(function(r){ return r.json(); }).then(function(){
+      timer = setTimeout(poll, 1000);
+    }).catch(function(){
+      $('btn_start').disabled = false;
+      $('btn_stop').disabled = true;
+      $('msg').textContent = '启动扫描失败';
+    });
+  };
+
+  $('btn_stop').onclick = function(){
+    if (timer) clearTimeout(timer);
+    fetch(BASE + '/stop', {method:'POST'}).then(function(){ return poll(); });
+  };
+
+  var applyBtns = document.querySelectorAll('[data-apply]');
+  for (var j = 0; j < applyBtns.length; j++){
+    applyBtns[j].onclick = function(){
+      if (!selected){ $('apply_msg').textContent = '未识别到串口参数'; return; }
+      var target = this.getAttribute('data-apply');
+      var body = 'baud=' + encodeURIComponent(selected.baud) +
+        '&parity=' + encodeURIComponent(selected.parity) +
+        '&device=' + encodeURIComponent($('device').value) +
+        '&target=' + encodeURIComponent(target);
+      fetch(BASE + '/apply', {method:'POST', body:body,
+        headers:{'Content-Type':'application/x-www-form-urlencoded'}})
+        .then(function(r){ return r.json(); }).then(function(){
+          $('apply_msg').textContent = '已应用：' + selected.baud + ' ' + parityText(selected.parity);
+        }).catch(function(){ $('apply_msg').textContent = '应用失败'; });
+    };
+  }
+
+  $('btn_copy').onclick = function(){
+    var ta = $('recipe');
+    ta.select();
+    try { document.execCommand('copy'); $('btn_copy').textContent = '已复制'; }
+    catch (e) { $('btn_copy').textContent = '请手动全选复制'; }
+  };
+
+  fetch(BASE + '/status', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+    if (d.running){ $('btn_start').disabled = true; $('btn_stop').disabled = false; $('prog').style.display = 'block'; poll(); }
+    else if (d.result && d.result.status === 'done') renderResult(d.result);
+  }).catch(function(){});
+})();
+</script>
+<%+footer%>
