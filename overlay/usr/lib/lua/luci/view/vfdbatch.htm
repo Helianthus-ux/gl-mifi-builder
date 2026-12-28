@@ -20,6 +20,14 @@ textarea#csv { width:100%; height:250px; font-family:Consolas,Monaco,monospace; 
 .vfd-actions button.danger { background:linear-gradient(#e36c5a,#c94531); border-color:#a83828; color:#fff; }
 .vfd-warn { background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; padding:10px 14px; font-size:12px; line-height:1.7; margin-bottom:14px; }
 .vfd-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; }
+.scan-btn { height:34px; padding:0 16px; margin-right:8px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #155aa8; background:linear-gradient(#2e83e8,#1b6ac9); color:#fff; }
+.scan-btn.gray { border-color:#b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
+.scan-btn:disabled { opacity:.55; cursor:not-allowed; }
+.scan-prog { background:#f0f7ff; border:1px solid #b9d6f5; padding:10px 14px; border-radius:3px; margin-top:10px; display:none; font-size:12px; }
+.scan-bar { height:10px; background:#dce6f0; border-radius:5px; overflow:hidden; margin-top:7px; }
+.scan-bar > div { height:100%; width:0; background:linear-gradient(#3c93f0,#1b6ac9); transition:width .3s; }
+.station-chip { display:inline-block; padding:5px 11px; margin:0 8px 8px 0; border:1px solid #9bd6ac; background:#e3f5e8; color:#1f6e34; border-radius:3px; font-weight:600; font-size:12px; cursor:pointer; }
+.station-chip.active { border-color:#1b6ac9; background:#d8ebff; color:#124e94; }
 </style>
 <div class="vfd-wrap">
   <h2><%:变频器批量参数下载（单台）%></h2>
@@ -67,6 +75,22 @@ textarea#csv { width:100%; height:250px; font-family:Consolas,Monaco,monospace; 
         <span class="hint"><%:次；参数项较多可适当调大超时%></span></div>
     </div>
     <div class="vfd-card">
+      <h3><%:自动扫描站号与串口参数（只读）%></h3>
+      <div class="vfd-row"><label></label>
+        <button type="button" id="btn_scan" class="scan-btn"><%:自动扫描目标变频器%></button>
+        <button type="button" id="btn_stop" class="scan-btn gray" disabled><%:停止扫描%></button>
+        <span class="hint" id="scan_msg"><%:自动轮换波特率与校验位，再扫描 1~247 号站；全程只读，不写入参数%></span></div>
+      <div class="scan-prog" id="scan_prog">
+        <div><strong id="scan_phase"><%:正在扫描…%></strong> <span id="scan_pct" style="margin-left:10px;color:#1b6ac9"></span> <span id="scan_elapsed" style="margin-left:10px;color:#88929c"></span></div>
+        <div class="scan-bar"><div id="scan_bar"></div></div>
+      </div>
+      <div id="scan_result" style="display:none;margin-top:10px">
+        <div id="scan_hint" style="font-size:12px;color:#64748b;line-height:1.6;margin-bottom:8px"></div>
+        <div style="font-weight:600;color:#414b55;font-size:12px;margin-bottom:6px"><%:在线变频器站号（点击即填入上方目标站号与串口参数）：%></div>
+        <div id="station_chips"></div>
+      </div>
+    </div>
+    <div class="vfd-card">
       <h3><%:这台变频器的参数配方（CSV）%></h3>
       <div class="vfd-row"><label for="csvfile"><%:导入 CSV 文件%></label>
         <input id="csvfile" type="file" accept=".csv,.txt">
@@ -85,7 +109,7 @@ address,value,scale,func,name
         <button type="submit" name="mode" value="write" class="danger" onclick="return confirm('确认向站号 ' + document.getElementById('station').value + ' 的变频器写入全部参数？请先确保电机安全停机并核对寄存器地址。')"><%:开始批量下载参数（全部写入）%></button>
       </div>
       <div class="vfd-note" style="margin-top:12px">
-        <strong><%:推荐流程：%></strong><%:填写目标站号 → 点「仅检测目标变频器」确认通讯 → 点「读取参数并与 CSV 对比」逐项查看当前值与目标值 → 默认只勾选「不同」项，可自由增删后点「写入已勾选参数」，只修改选中的参数。%>
+        <strong><%:推荐流程：%></strong><%:点「自动扫描目标变频器」自动识别并填入站号与串口参数（也可手动填写）→ 点「读取参数并与 CSV 对比」逐项查看当前值与目标值 → 默认只勾选「不同」项，可自由增删后点「写入已勾选参数」，只修改选中的参数。%>
       </div>
     </div>
   </form>
@@ -95,14 +119,128 @@ address,value,scale,func,name
 </div>
 <script>
 (function(){
-  var f = document.getElementById('csvfile');
-  if (!f) return;
-  f.onchange = function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var BASE = "<%=url('admin/network/rs485scan')%>";
+  var timer = null;
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function parityText(p){ return p === 'NONE' ? '无校验' : (p === 'EVEN' ? '偶校验' : '奇校验'); }
+
+  // CSV file import
+  var f = $('csvfile');
+  if (f) f.onchange = function(){
     if (!f.files || !f.files[0]) return;
     var r = new FileReader();
-    r.onload = function(){ document.getElementById('csv').value = r.result; };
+    r.onload = function(){ $('csv').value = r.result; };
     r.readAsText(f.files[0]);
   };
+
+  function setSelect(id, val){
+    var el = $(id);
+    if (!el || val == null || val === '') return;
+    val = String(val);
+    for (var i = 0; i < el.options.length; i++){
+      if (el.options[i].value === val){ el.selectedIndex = i; return true; }
+    }
+    if (id === 'device'){
+      var opt = document.createElement('option');
+      opt.value = val; opt.textContent = val + '（扫描发现）';
+      el.appendChild(opt); el.value = val;
+    }
+    return false;
+  }
+  function applyTarget(s, dev){
+    if (!s) return;
+    $('station').value = s.station;
+    setSelect('baud', s.baud);
+    setSelect('parity', s.parity);
+    setSelect('device', dev);
+  }
+
+  function renderStations(r, auto_apply){
+    $('scan_result').style.display = 'block';
+    $('scan_hint').textContent = r.hint || r.error || '';
+    var stations = r.stations || [];
+    var html = '';
+    stations.forEach(function(s, i){
+      html += '<span class="station-chip" data-i="'+i+'">站号 '+esc(s.station)+
+        ' · '+esc(s.baud)+' '+esc(parityText(s.parity))+'</span>';
+    });
+    if (!stations.length) html = '<span style="color:#88929c;font-size:12px">未发现在线变频器</span>';
+    $('station_chips').innerHTML = html;
+    var chips = document.querySelectorAll('#station_chips .station-chip');
+    for (var i = 0; i < chips.length; i++){
+      chips[i].onclick = function(){
+        var s = stations[parseInt(this.getAttribute('data-i'), 10)];
+        applyTarget(s, r.device);
+        for (var j = 0; j < chips.length; j++) chips[j].className = 'station-chip';
+        this.className = 'station-chip active';
+        $('scan_msg').textContent = '已填入目标站号 ' + s.station + '，串口参数 ' +
+          s.baud + ' ' + parityText(s.parity);
+      };
+    }
+    if (auto_apply && stations.length) chips[0].click();
+  }
+
+  function poll(){
+    fetch(BASE + '/status', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      $('scan_phase').textContent = d.phase_text || '正在扫描…';
+      $('scan_pct').textContent = (d.pct || 0) + '%';
+      $('scan_elapsed').textContent = (d.elapsed || 0) + ' 秒';
+      $('scan_bar').style.width = (d.pct || 0) + '%';
+      if (d.running){ timer = setTimeout(poll, 1500); return; }
+      $('btn_scan').disabled = false;
+      $('btn_stop').disabled = true;
+      $('scan_prog').style.display = 'none';
+      renderStations(d.result || {}, true);
+    }).catch(function(){
+      $('btn_scan').disabled = false;
+      $('btn_stop').disabled = true;
+      $('scan_prog').style.display = 'none';
+      $('scan_msg').textContent = '扫描状态查询失败，请刷新页面重试';
+    });
+  }
+
+  $('btn_scan').onclick = function(){
+    $('btn_scan').disabled = true;
+    $('btn_stop').disabled = false;
+    $('scan_prog').style.display = 'block';
+    $('scan_result').style.display = 'none';
+    $('scan_msg').textContent = '';
+    $('scan_phase').textContent = '正在启动扫描…';
+    $('scan_bar').style.width = '0%';
+    fetch(BASE + '/start', {
+      method: 'POST',
+      body: 'device=' + encodeURIComponent($('device').value) + '&probe_reg=0x0000',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'}
+    }).then(function(r){ return r.json(); }).then(function(){
+      timer = setTimeout(poll, 1000);
+    }).catch(function(){
+      $('btn_scan').disabled = false;
+      $('btn_stop').disabled = true;
+      $('scan_prog').style.display = 'none';
+      $('scan_msg').textContent = '启动扫描失败，请检查设备连接';
+    });
+  };
+  $('btn_stop').onclick = function(){
+    if (timer) clearTimeout(timer);
+    fetch(BASE + '/stop', {method:'POST'}).then(function(){ return poll(); });
+  };
+
+  fetch(BASE + '/status', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+    if (d.running){
+      $('btn_scan').disabled = true;
+      $('btn_stop').disabled = false;
+      $('scan_prog').style.display = 'block';
+      $('scan_msg').textContent = '';
+      poll();
+    } else if (d.result && d.result.status === 'done'){
+      renderStations(d.result, false);
+      $('scan_msg').textContent = '显示上次扫描结果；点击站号可填入表单，重新扫描请点上方按钮';
+    }
+  }).catch(function(){});
 })();
 </script>
 <%+footer%>
