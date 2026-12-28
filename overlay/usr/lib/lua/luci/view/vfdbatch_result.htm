@@ -1,67 +1,191 @@
 <%+header%>
+<%
+local batch = require "plcgw.batch"
+local function esc(s)
+	return tostring(s or ""):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+end
+local function hidden_fields(r, target_mode)
+	local o = r.opts or {}
+	local out = {}
+	out[#out+1] = '<input type="hidden" name="mode" value="' .. esc(target_mode) .. '">'
+	for _, k in ipairs({'device','baud','parity','databits','stopbits','timeout','retries'}) do
+		out[#out+1] = '<input type="hidden" name="' .. k .. '" value="' .. esc(o[k]) .. '">'
+	end
+	out[#out+1] = '<textarea name="csv" style="display:none">' .. esc(r.csv) .. '</textarea>'
+	return table.concat(out, '\n')
+end
+local mode_title = {
+	dry = '仅检测从站结果',
+	compare = '读取参数与 CSV 对比结果（只读）',
+	selective = '选择性写入结果',
+	write = '批量下载结果',
+}
+%>
 <style>
-.vfd-wrap { max-width: 1000px; }
+.vfd-wrap { max-width: 1140px; }
 .vfd-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:14px 18px; margin-bottom:14px; }
-.vfd-sum { font-size:14px; margin:0 0 10px; }
+.vfd-sum { font-size:13px; line-height:1.9; margin:0 0 10px; }
 .vfd-ok { color:#237a3b; font-weight:600; }
 .vfd-fail { color:#c0392b; font-weight:600; }
-table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; }
-table.vfd-tbl th, table.vfd-tbl td { border:1px solid #dde1e5; padding:6px 9px; text-align:left; }
-table.vfd-tbl th { background:#f1f3f5; color:#36414c; }
+.vfd-diff { color:#b5651d; font-weight:600; }
+.vfd-muted { color:#88929c; }
+table.vfd-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+table.vfd-tbl th, table.vfd-tbl td { border:1px solid #dde1e5; padding:5px 8px; text-align:left; }
+table.vfd-tbl th { background:#f1f3f5; color:#36414c; white-space:nowrap; }
 table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
-.vfd-back { display:inline-block; margin-top:6px; padding:7px 18px; background:linear-gradient(#2e83e8,#1b6ac9); border:1px solid #155aa8; color:#fff; border-radius:2px; text-decoration:none; font-size:13px; font-weight:600; }
+table.vfd-tbl tr.row-diff td { background:#fff8ee; }
+table.vfd-tbl tr.row-error td { background:#fff1f0; }
+.vfd-back { display:inline-block; margin:6px 8px 0 0; padding:7px 16px; background:linear-gradient(#2e83e8,#1b6ac9); border:1px solid #155aa8; color:#fff; border-radius:2px; text-decoration:none; font-size:13px; font-weight:600; cursor:pointer; }
+.vfd-back.gray { background:linear-gradient(#fff,#f0f2f4); border-color:#b9c1c9; color:#38434e; }
+.vfd-back.danger { background:linear-gradient(#e36c5a,#c94531); border-color:#a83828; color:#fff; }
+.vfd-back:disabled { opacity:.5; cursor:not-allowed; }
 .vfd-err { background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; padding:10px 14px; font-size:13px; margin-bottom:10px; }
+.vfd-bar { background:#f0f7ff; border:1px solid #b9d6f5; padding:10px 14px; border-radius:3px; margin-bottom:12px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.vfd-bar .hint { color:#64748b; font-size:12px; margin-left:4px; }
 </style>
 <div class="vfd-wrap">
-  <h2><%:批量下载结果%></h2>
+  <h2><%=esc(mode_title[res.mode] or '执行结果')%></h2>
   <div class="vfd-card">
     <% if res.error then %>
-      <div class="vfd-err"><strong><%:执行失败：%></strong><%=res.error%></div>
+      <div class="vfd-err"><strong><%:执行失败：%></strong><%=esc(res.error)%></div>
     <% end %>
     <% if res.csv_empty then %>
       <div class="vfd-err"><%:配方为空或没有有效行，请返回重新填写 CSV。%></div>
     <% end %>
     <% for _, e in ipairs(res.parse_errs or {}) do %>
-      <div class="vfd-err"><%=e%></div>
+      <div class="vfd-err"><%=esc(e)%></div>
     <% end %>
     <p class="vfd-sum">
-      <%:模式：%><strong><%=res.mode == 'dry' and '仅检测从站（只读）' or '批量写入参数'%></strong>
-      &nbsp;&nbsp;<%:总计：%><%=res.total%>
-      &nbsp;&nbsp;<span class="vfd-ok"><%:成功：%><%=res.ok_count%></span>
-      &nbsp;&nbsp;<span class="vfd-fail"><%:失败：%><%=res.fail_count%></span>
-      &nbsp;&nbsp;<%:串口：%><%=res.opts.device%> / <%=res.opts.baud%> <%=res.opts.parity%>
+      <%:串口：%><strong><%=esc(res.opts.device)%> / <%=esc(res.opts.baud)%> <%=esc(res.opts.parity)%></strong>
+      &nbsp;&nbsp;<%:CSV 行数：%><%=res.total or 0%>
+      <% if res.mode == 'compare' then %>
+        &nbsp;&nbsp;<span class="vfd-ok"><%:一致：%><%=res.same_count%></span>
+        &nbsp;&nbsp;<span class="vfd-diff"><%:不同：%><%=res.diff_count%></span>
+        &nbsp;&nbsp;<span class="vfd-fail"><%:读取失败：%><%=res.fail_count%></span>
+        &nbsp;&nbsp;<%:CSV 错误：%><%=res.invalid_count%>
+      <% else %>
+        &nbsp;&nbsp;<span class="vfd-ok"><%:成功：%><%=res.ok_count%></span>
+        &nbsp;&nbsp;<span class="vfd-fail"><%:失败：%><%=res.fail_count%></span>
+        <% if res.mode == 'selective' then %>&nbsp;&nbsp;<%:未勾选跳过：%><%=res.skipped or 0%><% end %>
+      <% end %>
     </p>
+
+    <% if res.mode == 'compare' then %>
+      <div class="vfd-bar">
+        <strong><%:选择性写入：%></strong>
+        <button type="button" class="vfd-back gray" id="btn_all"><%:全选差异项%></button>
+        <button type="button" class="vfd-back gray" id="btn_none"><%:取消全选%></button>
+        <button type="button" class="vfd-back danger" id="btn_write" disabled onclick="document.getElementById('select_form').submit()"><%:写入已勾选参数%></button>
+        <span class="hint" id="sel_info"><%:默认仅勾选「不同」项；「读取失败」项可手动勾选后强制写入%></span>
+      </div>
+    <% end %>
+
     <% if #res.rows > 0 then %>
     <table class="vfd-tbl">
+      <% if res.mode == 'dry' then %>
+      <tr><th><%:站号%></th><th><%:检测结果%></th></tr>
+      <% for _, r in ipairs(res.rows) do %>
+      <tr><td><%=esc(r.station)%></td>
+          <td class="<%=r.ok and 'vfd-ok' or 'vfd-fail'%>"><%=esc(r.msg)%></td></tr>
+      <% end %>
+      <% elseif res.mode == 'compare' then %>
       <tr>
-        <% if res.mode == 'dry' then %>
-          <th><%:站号%></th><th><%:检测结果%></th>
-        <% else %>
-          <th><%:行号%></th><th><%:站号%></th><th><%:寄存器%></th>
-          <th><%:设定值%></th><th><%:倍率%></th><th><%:写入值(HEX)%></th>
-          <th><%:功能码%></th><th><%:结果%></th>
-        <% end %>
+        <th><%:写入%></th><th><%:行号%></th><th><%:站号%></th><th><%:寄存器%></th>
+        <th><%:参数名%></th><th><%:CSV 设定值%></th><th><%:当前值%></th>
+        <th><%:目标值(HEX)%></th><th><%:当前值(HEX)%></th><th><%:对比结果%></th>
+      </tr>
+      <% for _, r in ipairs(res.rows) do %>
+      <tr class="<%=r.status == 'diff' and 'row-diff' or (r.status == 'error' and 'row-error' or '')%>">
+        <td>
+          <% if r.status == 'diff' or r.status == 'error' then %>
+          <input type="checkbox" class="vfd-sel" form="select_form" value="<%=r.line%>" <%=r.status == 'diff' and 'checked' or ''%>>
+          <% else %>-<% end %>
+        </td>
+        <td><%=r.line%></td>
+        <td><%=esc(r.station or '-')%></td>
+        <td><%=r.address and string.format('0x%04X', r.address) or '-'%></td>
+        <td><%=esc(r.name ~= '' and r.name or '-')%></td>
+        <td><%=r.value and batch.fmt_val(r.value) or '-'%></td>
+        <td><%=r.cur_value and batch.fmt_val(r.cur_value) or '-'%></td>
+        <td><%=r.regval and string.format('0x%04X', r.regval) or '-'%></td>
+        <td><%=r.cur_regval and string.format('0x%04X', r.cur_regval) or '-'%></td>
+        <td class="<%=r.status == 'same' and 'vfd-ok' or (r.status == 'diff' and 'vfd-diff' or 'vfd-fail')%>"><%=esc(r.msg)%></td>
+      </tr>
+      <% end %>
+      <% else %>
+      <tr>
+        <th><%:行号%></th><th><%:站号%></th><th><%:寄存器%></th><th><%:参数名%></th>
+        <th><%:设定值%></th><th><%:倍率%></th><th><%:写入值(HEX)%></th><th><%:功能码%></th><th><%:结果%></th>
       </tr>
       <% for _, r in ipairs(res.rows) do %>
       <tr>
-        <% if res.mode == 'dry' then %>
-          <td><%=r.station%></td>
-          <td class="<%=r.ok and 'vfd-ok' or 'vfd-fail'%>"><%=r.msg%></td>
-        <% else %>
-          <td><%=r.line%></td>
-          <td><%=r.station or '-'%></td>
-          <td><%=r.address and string.format('0x%04X', r.address) or '-'%></td>
-          <td><%=r.value or '-'%></td>
-          <td><%=r.scale or '-'%></td>
-          <td><%=r.regval and string.format('0x%04X', r.regval) or '-'%></td>
-          <td><%=r.func and string.format('%02X', r.func) or '-'%></td>
-          <td class="<%=r.ok and 'vfd-ok' or 'vfd-fail'%>"><%=r.msg%></td>
-        <% end %>
+        <td><%=r.line%></td>
+        <td><%=esc(r.station or '-')%></td>
+        <td><%=r.address and string.format('0x%04X', r.address) or '-'%></td>
+        <td><%=esc(r.name ~= '' and r.name or '-')%></td>
+        <td><%=r.value and batch.fmt_val(r.value) or '-'%></td>
+        <td><%=r.scale or '-'%></td>
+        <td><%=r.regval and string.format('0x%04X', r.regval) or '-'%></td>
+        <td><%=r.func and string.format('%02X', r.func) or '-'%></td>
+        <td class="<%=r.ok and 'vfd-ok' or 'vfd-fail'%>"><%=esc(r.msg)%></td>
       </tr>
+      <% end %>
       <% end %>
     </table>
     <% end %>
   </div>
-  <a class="vfd-back" href="<%=url('admin/network/vfdbatch')%>"><%:返回修改配方%></a>
+
+  <% if res.mode == 'compare' then %>
+  <form id="select_form" method="post" action="<%=url('admin/network/vfdbatch/run')%>" onsubmit="return check_submit()">
+    <%=hidden_fields(res, 'selective')%>
+    <input type="hidden" name="sel_list" id="sel_list" value="">
+  </form>
+  <% else %>
+  <form id="recheck_form" method="post" action="<%=url('admin/network/vfdbatch/run')%>">
+    <%=hidden_fields(res, 'compare')%>
+  </form>
+  <% end %>
+  <a class="vfd-back gray" href="<%=url('admin/network/vfdbatch')%>"><%:返回修改配方%></a>
+  <% if res.mode ~= 'compare' and not res.csv_empty then %>
+  <button type="button" class="vfd-back" onclick="document.getElementById('recheck_form').submit()"><%:重新读取并对比%></button>
+  <% end %>
 </div>
+<script>
+(function(){
+  var boxes = document.querySelectorAll('.vfd-sel');
+  var btn = document.getElementById('btn_write');
+  var info = document.getElementById('sel_info');
+  var sel_list = document.getElementById('sel_list');
+  function sync(){
+    var picked = [];
+    for (var i = 0; i < boxes.length; i++){
+      if (boxes[i].checked) picked.push(boxes[i].value);
+    }
+    if (sel_list) sel_list.value = picked.join(',');
+    if (btn){ btn.disabled = picked.length === 0; }
+    if (info){ info.textContent = '已勾选 ' + picked.length + ' 项待写入'; }
+    return picked.length;
+  }
+  for (var i = 0; i < boxes.length; i++) boxes[i].onchange = sync;
+  var all = document.getElementById('btn_all');
+  if (all) all.onclick = function(){
+    for (var i = 0; i < boxes.length; i++){
+      var tr = boxes[i].parentNode.parentNode;
+      if (tr.className.indexOf('row-diff') >= 0) boxes[i].checked = true;
+    }
+    sync();
+  };
+  var none = document.getElementById('btn_none');
+  if (none) none.onclick = function(){
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = false;
+    sync();
+  };
+  window.check_submit = function(){
+    var n = sync();
+    if (n === 0) return false;
+    return confirm('确认将选中的 ' + n + ' 项参数写入变频器？请先确保电机安全停机并核对寄存器地址。');
+  };
+  sync();
+})();
+</script>
 <%+footer%>
