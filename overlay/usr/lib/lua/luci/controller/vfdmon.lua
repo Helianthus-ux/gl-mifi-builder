@@ -1,6 +1,6 @@
 module("luci.controller.vfdmon", package.seeall)
 
-local MAX_CHANNELS = 4
+local MAX_CHANNELS = 2
 
 function index()
 	entry({"admin", "network", "vfdmon"}, template("vfdmon"), _("变频器数据曲线"), 92).leaf = true

@@ -6,7 +6,7 @@ local ports = require "plcgw.ports"
 local port_list = ports.list()
 local function cfg(k, d) return uci:get("vfdmon", "main", k) or d end
 local channels = {}
-for i = 1, 4 do
+for i = 1, 2 do
   local id = "ch" .. i
   local file = uci:get("vfdmon", id, "items_file") or ("/etc/vfdmon/items" .. (i > 1 and tostring(i) or "") .. ".csv")
   local f = io.open(file, "r")
@@ -145,7 +145,7 @@ table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
       </form>
     </div>
   </div>
-  <div class="vfd-note"><strong>多路说明：</strong>支持 4 路独立串口通道（ch1~ch4），每路可设不同串口设备、波特率与采集项 CSV，通道内还可填多个不同站号——因此既能「一路 RS485 总线挂多台变频器」，也能「多个 USB 转串口分别接多路总线」。采集项格式：<code>station,address,scale,unit,name,func</code>（03=保持寄存器，04=输入寄存器；显示值 = 原始值 × scale）。默认寄存器为示例，须按变频器手册修改。仅执行只读操作，历史数据保存在内存中，重启清空。</div>
+  <div class="vfd-note"><strong>双通道说明：</strong>支持 2 路独立串口通道（ch1~ch2），每路建议 5 个采集项，可设不同串口设备、波特率与采集项 CSV，通道内还可填多个不同站号——因此既能「一路 RS485 总线挂多台变频器」，也能「两个 USB 转串口分别接两路总线」。采集项格式：<code>station,address,scale,unit,name,func</code>（03=保持寄存器，04=输入寄存器；显示值 = 原始值 × scale）。默认寄存器为示例，须按变频器手册修改。仅执行只读操作，历史数据保存在内存中，重启清空。</div>
 </div>
 <script>
 (function(){
