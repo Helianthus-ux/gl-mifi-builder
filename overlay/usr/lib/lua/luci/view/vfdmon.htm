@@ -1,10 +1,26 @@
 <%+header%>
 <%
 local uci = require "luci.model.uci".cursor()
-local f = io.open("/etc/vfdmon/items.csv", "r")
-local items_text = f and f:read("*a") or ""
-if f then f:close() end
+local mon = require "plcgw.monitor"
 local function cfg(k, d) return uci:get("vfdmon", "main", k) or d end
+local channels = {}
+for i = 1, 4 do
+  local id = "ch" .. i
+  local file = uci:get("vfdmon", id, "items_file") or ("/etc/vfdmon/items" .. (i > 1 and tostring(i) or "") .. ".csv")
+  local f = io.open(file, "r")
+  local text = f and f:read("*a") or ""
+  if f then f:close() end
+  local function g(k, d) return uci:get("vfdmon", id, k) or d end
+  channels[i] = {
+    id = id, idx = i,
+    name = g("name", "通道" .. i),
+    enabled = g("enabled", "0") == "1",
+    device = g("device", "/dev/ttyUSB" .. (i - 1)),
+    baud = g("baud", "19200"),
+    parity = g("parity", "EVEN"),
+    text = text
+  }
+end
 %>
 <style>
 .vfd-wrap { max-width: 1060px; }
@@ -25,21 +41,27 @@ table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; }
 table.vfd-tbl th, table.vfd-tbl td { border:1px solid #dde1e5; padding:6px 9px; text-align:left; }
 table.vfd-tbl th { background:#f1f3f5; color:#36414c; }
 table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
-.vfd-row { display:flex; align-items:center; margin:7px 0; }
+.vfd-row { display:flex; align-items:center; flex-wrap:wrap; margin:7px 0; }
 .vfd-row label { width:165px; font-weight:600; color:#414b55; }
 .vfd-row input, .vfd-row select { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
 .vfd-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
-textarea#items { display:block; width:100%; height:170px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; font-family:Consolas,Monaco,monospace; font-size:12px; line-height:1.5; }
-button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linear-gradient(#2e83e8,#1b6ac9); border:1px solid #155aa8; color:#fff; border-radius:2px; font-size:13px; font-weight:600; }
+.chan-card { border:1px solid #d8dde2; border-radius:3px; margin:10px 0; background:#fafbfc; }
+.chan-head { padding:8px 12px; background:#eef1f4; border-bottom:1px solid #d8dde2; font-size:13px; font-weight:600; color:#36414c; }
+.chan-body { padding:10px 12px; }
+.chan-body textarea { display:block; width:100%; height:105px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; font-family:Consolas,Monaco,monospace; font-size:12px; line-height:1.5; }
+.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linear-gradient(#2e83e8,#1b6ac9); border:1px solid #155aa8; color:#fff; border-radius:2px; font-size:13px; font-weight:600; }
 .vfd-note { margin:0; padding:10px 14px; background:#fff8e6; border:1px solid #f0dca8; border-radius:3px; color:#7a5b16; font-size:12px; line-height:1.7; }
 </style>
 <div class="vfd-wrap">
-  <h2>变频器信息采集与变化曲线</h2>
+  <h2>变频器多路信息采集与变化曲线</h2>
   <div class="vfd-card">
     <h3>实时趋势（只读采集，每 <span id="iv"><%=cfg('interval','5')%></span> 秒刷新）</h3>
     <div class="vfd-pad">
       <div><span id="state" class="vfd-status off">未启动</span>
-        <label style="font-weight:400;font-size:12px;color:#414b55">查看：
+        <label style="font-weight:400;font-size:12px;color:#414b55">查看通道：
+          <select id="chpick" style="height:26px;font-size:12px"><option value="all">全部通道</option></select>
+        </label>
+        <label style="font-weight:400;font-size:12px;color:#414b55;margin-left:10px">曲线：
           <select id="pick" style="height:26px;font-size:12px"><option value="all">全部曲线（各自量程归一化）</option></select>
         </label>
       </div>
@@ -54,53 +76,68 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
   <div class="vfd-card">
     <h3>当前数值</h3>
     <table class="vfd-tbl" id="cur">
-      <tr><th>名称</th><th>站号</th><th>寄存器</th><th>当前值</th><th>单位</th><th>数据点</th></tr>
+      <tr><th>通道</th><th>名称</th><th>站号</th><th>寄存器</th><th>当前值</th><th>单位</th><th>数据点</th></tr>
     </table>
   </div>
   <div class="vfd-card">
-    <h3>采集设置</h3>
+    <h3>多路采集设置</h3>
     <div class="vfd-pad">
       <form method="post" action="<%=url('admin/network/vfdmon/apply')%>">
         <div class="vfd-row"><label for="enable">启用采集</label>
           <input id="enable" name="enable" type="checkbox" value="1" <%=cfg('enabled','0') == '1' and 'checked' or ''%>>
-          <span class="hint">启动时会暂停「PLC 串口网关」透明透传以独占串口，停止后自动恢复</span></div>
-        <div class="vfd-row"><label for="device">串口设备</label>
-          <input id="device" name="device" type="text" value="<%=cfg('device','/dev/ttyUSB0')%>"></div>
-        <div class="vfd-row"><label for="baud">波特率 / 校验位</label>
-          <select id="baud" name="baud">
-            <% local b = cfg('baud','19200')
-               for _, v in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
-            <option value="<%=v%>" <%=b == v and 'selected' or ''%>><%=v%></option><% end %>
-          </select>
-          <select id="parity" name="parity" style="margin-left:6px">
-            <% local p = cfg('parity','EVEN') %>
-            <option value="NONE" <%=p == 'NONE' and 'selected' or ''%>>无校验</option>
-            <option value="EVEN" <%=p == 'EVEN' and 'selected' or ''%>>偶校验</option>
-            <option value="ODD"  <%=p == 'ODD'  and 'selected' or ''%>>奇校验</option>
-          </select>
-          <span class="hint">数据位 8、停止位 1</span></div>
-        <div class="vfd-row"><label for="interval">采集周期（秒）</label>
+          <span class="hint">启动时会暂停「PLC 串口网关」透明透传以独占串口，停止后自动恢复；各通道按顺序轮询</span></div>
+        <div class="vfd-row"><label for="interval">全局采集周期（秒）</label>
           <input id="interval" name="interval" type="text" value="<%=cfg('interval','5')%>" style="width:80px">
           <span class="hint">保留点数</span>
           <input id="max_points" name="max_points" type="text" value="<%=cfg('max_points','300')%>" style="width:80px">
           <span class="hint">响应超时(ms)</span>
           <input id="timeout" name="timeout" type="text" value="<%=cfg('timeout','1000')%>" style="width:80px"></div>
-        <div class="vfd-row"><label for="csvfile">导入采集项 CSV</label>
-          <input id="csvfile" type="file" accept=".csv,.txt">
-          <span class="hint">自动填入下方文本框</span></div>
-        <textarea id="items" name="items" spellcheck="false"><%=items_text:gsub("&", "&amp;"):gsub("<", "&lt;")%></textarea>
+        <% for _, c in ipairs(channels) do %>
+        <div class="chan-card">
+          <div class="chan-head">
+            <label style="font-weight:600;cursor:pointer">
+              <input type="checkbox" name="<%=c.id%>_enable" value="1" <%=c.enabled and 'checked' or ''%>>
+              <%=c.name%>（<%=c.id%>）
+            </label>
+            <span style="font-weight:400;color:#88929c;font-size:12px;margin-left:10px">串口 <%=c.device%> · <%=c.baud%> <%=c.parity%></span>
+          </div>
+          <div class="chan-body">
+            <div class="vfd-row"><label>通道名称</label>
+              <input name="<%=c.id%>_name" type="text" value="<%=c.name%>" style="width:160px">
+              <span class="hint">串口设备</span>
+              <input name="<%=c.id%>_device" type="text" value="<%=c.device%>" style="width:160px">
+              <span class="hint">波特率 / 校验位</span>
+              <select name="<%=c.id%>_baud">
+                <% local b = c.baud
+                   for _, v in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
+                <option value="<%=v%>" <%=b == v and 'selected' or ''%>><%=v%></option><% end %>
+              </select>
+              <select name="<%=c.id%>_parity" style="margin-left:6px">
+                <% local p = c.parity %>
+                <option value="NONE" <%=p == 'NONE' and 'selected' or ''%>>无校验</option>
+                <option value="EVEN" <%=p == 'EVEN' and 'selected' or ''%>>偶校验</option>
+                <option value="ODD"  <%=p == 'ODD'  and 'selected' or ''%>>奇校验</option>
+              </select>
+              <span class="hint">8 数据位 / 1 停止位</span></div>
+            <div class="vfd-row"><label>采集项 CSV</label>
+              <input class="csvpick" type="file" accept=".csv,.txt" data-target="<%=c.id%>_items">
+              <span class="hint">导入到下方文本框；可填多个不同站号</span></div>
+            <textarea id="<%=c.id%>_items" name="<%=c.id%>_items" spellcheck="false"><%=c.text:gsub("&", "&amp;"):gsub("<", "&lt;")%></textarea>
+          </div>
+        </div>
+        <% end %>
         <button type="submit" class="vfd-save">保存并应用</button>
       </form>
     </div>
   </div>
-  <div class="vfd-note"><strong>采集项格式：</strong>station,address,scale,unit,name,func（03=保持寄存器，04=输入寄存器；实际值 = 寄存器原始值 × scale）。默认配置为示例寄存器，请按变频器手册修改。仅执行只读操作，不修改任何变频器参数；历史数据保存在内存中，重启设备后清空。</div>
+  <div class="vfd-note"><strong>多路说明：</strong>支持 4 路独立串口通道（ch1~ch4），每路可设不同串口设备、波特率与采集项 CSV，通道内还可填多个不同站号——因此既能「一路 RS485 总线挂多台变频器」，也能「多个 USB 转串口分别接多路总线」。采集项格式：<code>station,address,scale,unit,name,func</code>（03=保持寄存器，04=输入寄存器；显示值 = 原始值 × scale）。默认寄存器为示例，须按变频器手册修改。仅执行只读操作，历史数据保存在内存中，重启清空。</div>
 </div>
 <script>
 (function(){
   var COLORS = ['#1b6ac9','#d35400','#239b56','#8e44ad','#c0392b','#008b8b','#b7950b','#34495e'];
   var DATA_URL = "<%=url('admin/network/vfdmon/data')%>";
   var L = 52, R = 16, T = 14, B = 30, W = 900, H = 280;
-  var state = { series: [], enabled: false, pick: 'all' };
+  var state = { series: [], channels: [], enabled: false, pick: 'all', chpick: 'all' };
 
   function fmtTime(t) {
     var d = new Date(t * 1000);
@@ -115,10 +152,14 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   }
+  function chLabel(s) { return esc(s.channel_name || s.channel || '-'); }
 
   function render() {
     var svg = document.getElementById('chart');
-    var list = state.series.filter(function(s){ return s.points && s.points.length > 0; });
+    var list = state.series.filter(function(s){
+      return s.points && s.points.length > 0 &&
+        (state.chpick === 'all' || s.channel === state.chpick);
+    });
     var picked = state.pick === 'all' ? list : list.filter(function(s){ return s.key === state.pick; });
     var allT = [];
     picked.forEach(function(s){ s.points.forEach(function(p){ allT.push(p[0]); }); });
@@ -144,7 +185,7 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
       out.push('<text x="4" y="'+(H-B)+'" font-size="10" fill="#88929c">'+fmtVal(vmin)+'</text>');
     }
 
-    picked.forEach(function(s, idx) {
+    picked.forEach(function(s) {
       var pts = s.points;
       var vs = pts.map(function(p){ return p[1]; });
       var vmin = Math.min.apply(null, vs), vmax = Math.max.apply(null, vs);
@@ -167,16 +208,18 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
 
     var lg = document.getElementById('legend');
     lg.innerHTML = state.series.map(function(s, i) {
+      if (state.chpick !== 'all' && s.channel !== state.chpick) return '';
       var last = s.points && s.points.length ? s.points[s.points.length - 1][1] : null;
       return '<span data-key="'+esc(s.key)+'"><i class="sw" style="background:'+COLORS[i % COLORS.length]+'"></i>'+
-        esc(s.name)+' <b>'+(last == null ? '-' : fmtVal(last) + ' ' + esc(s.unit))+'</b></span>';
+        chLabel(s)+' / '+esc(s.name)+' <b>'+(last == null ? '-' : fmtVal(last) + ' ' + esc(s.unit))+'</b></span>';
     }).join('');
 
     var tb = document.getElementById('cur');
-    var rows = '<tr><th>名称</th><th>站号</th><th>寄存器</th><th>当前值</th><th>单位</th><th>数据点</th></tr>';
+    var rows = '<tr><th>通道</th><th>名称</th><th>站号</th><th>寄存器</th><th>当前值</th><th>单位</th><th>数据点</th></tr>';
     state.series.forEach(function(s, i) {
+      if (state.chpick !== 'all' && s.channel !== state.chpick) return;
       var last = s.points && s.points.length ? s.points[s.points.length - 1][1] : null;
-      rows += '<tr><td><i class="sw" style="background:'+COLORS[i % COLORS.length]+'"></i>'+esc(s.name)+'</td><td>'+s.station+
+      rows += '<tr><td>'+chLabel(s)+'</td><td><i class="sw" style="background:'+COLORS[i % COLORS.length]+'"></i>'+esc(s.name)+'</td><td>'+s.station+
         '</td><td>'+esc(s.address)+'</td><td><b>'+(last == null ? '-' : fmtVal(last))+'</b></td><td>'+esc(s.unit)+
         '</td><td>'+(s.points ? s.points.length : 0)+'</td></tr>';
     });
@@ -186,18 +229,28 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
   function reload() {
     fetch(DATA_URL, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
       state.series = d.series || [];
+      state.channels = d.channels || [];
       state.enabled = !!d.enabled;
       var st = document.getElementById('state');
-      st.textContent = state.enabled ? '采集运行中' : '采集未启动';
+      st.textContent = state.enabled ? '多路采集运行中' : '多路采集未启动';
       st.className = 'vfd-status ' + (state.enabled ? 'on' : 'off');
       document.getElementById('iv').textContent = d.interval || 5;
       var err = document.getElementById('err');
       if (d.last_error && state.enabled) { err.textContent = '最近采集异常：' + d.last_error; err.style.display = 'block'; }
       else err.style.display = 'none';
+      var chp = document.getElementById('chpick');
+      var chcur = chp.value || 'all';
+      var chopts = '<option value="all">全部通道</option>';
+      state.channels.forEach(function(c){
+        chopts += '<option value="'+esc(c.id)+'">'+esc(c.name)+'（'+esc(c.device)+'）</option>';
+      });
+      chp.innerHTML = chopts;
+      chp.value = chcur;
+      state.chpick = chcur;
       var pick = document.getElementById('pick');
       var cur = pick.value || 'all';
       var opts = '<option value="all">全部曲线（各自量程归一化）</option>';
-      state.series.forEach(function(s){ opts += '<option value="'+esc(s.key)+'">'+esc(s.name)+'（'+esc(s.unit)+'，真实刻度）</option>'; });
+      state.series.forEach(function(s){ opts += '<option value="'+esc(s.key)+'">'+chLabel(s)+' / '+esc(s.name)+'（'+esc(s.unit)+'，真实刻度）</option>'; });
       pick.innerHTML = opts;
       pick.value = cur;
       state.pick = cur;
@@ -206,6 +259,7 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
   }
 
   document.addEventListener('DOMContentLoaded', function(){
+    document.getElementById('chpick').onchange = function(){ state.chpick = this.value; render(); };
     document.getElementById('pick').onchange = function(){ state.pick = this.value; render(); };
     document.getElementById('legend').onclick = function(e){
       var t = e.target.closest('span[data-key]');
@@ -214,33 +268,40 @@ button.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linea
       document.getElementById('pick').value = state.pick;
       render();
     };
-    var f = document.getElementById('csvfile');
-    if (f) f.onchange = function(){
-      if (!f.files || !f.files[0]) return;
-      var r = new FileReader();
-      r.onload = function(){ document.getElementById('items').value = r.result; };
-      r.readAsText(f.files[0]);
-    };
+    var picks = document.querySelectorAll('.csvpick');
+    for (var i = 0; i < picks.length; i++) {
+      picks[i].onchange = (function(inp){
+        return function(){
+          if (!inp.files || !inp.files[0]) return;
+          var r = new FileReader();
+          r.onload = function(){ document.getElementById(inp.getAttribute('data-target')).value = r.result; };
+          r.readAsText(inp.files[0]);
+        };
+      })(picks[i]);
+    }
     var chart = document.getElementById('chart'), tip = document.getElementById('tip');
     chart.onmousemove = function(e){
-      if (!state.series.length) return;
+      var list = state.series.filter(function(s){
+        return s.points && s.points.length > 0 && (state.chpick === 'all' || s.channel === state.chpick);
+      });
+      if (!list.length) return;
       var rect = chart.getBoundingClientRect();
       var x = (e.clientX - rect.left) * W / rect.width;
       var ratio = Math.max(0, Math.min(1, (x - L) / (W - L - R)));
       var all = [];
-      state.series.forEach(function(s){ (s.points || []).forEach(function(p){ all.push(p[0]); }); });
+      list.forEach(function(s){ s.points.forEach(function(p){ all.push(p[0]); }); });
       if (!all.length) return;
       var t = Math.min.apply(null, all) + ratio * (Math.max.apply(null, all) - Math.min.apply(null, all));
       var html = fmtTime(t);
-      state.series.forEach(function(s, i){
+      list.forEach(function(s){
         if (!s.points || !s.points.length) return;
         var best = s.points[0], bd = Math.abs(best[0] - t);
         s.points.forEach(function(p){ var d = Math.abs(p[0] - t); if (d < bd) { bd = d; best = p; } });
-        html += '<br><span style="color:'+COLORS[i % COLORS.length]+'">●</span> '+esc(s.name)+': '+fmtVal(best[1])+' '+esc(s.unit);
+        html += '<br><span style="color:'+COLORS[state.series.indexOf(s) % COLORS.length]+'">●</span> '+chLabel(s)+' / '+esc(s.name)+': '+fmtVal(best[1])+' '+esc(s.unit);
       });
       tip.innerHTML = html;
       tip.style.display = 'block';
-      tip.style.left = Math.min(e.clientX - rect.left + 12, rect.width - 190) + 'px';
+      tip.style.left = Math.min(e.clientX - rect.left + 12, rect.width - 210) + 'px';
       tip.style.top = Math.max(4, e.clientY - rect.top - 60) + 'px';
     };
     chart.onmouseleave = function(){ tip.style.display = 'none'; };

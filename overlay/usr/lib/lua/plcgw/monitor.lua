@@ -1,4 +1,4 @@
--- VFD telemetry: item recipe parsing and history storage
+-- VFD telemetry: multi-channel item recipe parsing and history storage
 local M = {}
 
 local HISTORY = "/tmp/vfdmon/history.csv"
@@ -12,24 +12,26 @@ local function parse_num(s)
 end
 
 -- CSV: station,address,scale,unit,name,func(03|04)
-function M.parse_items(text)
+-- channel: optional channel id (e.g. "ch1"); prefixed into series key so
+-- multiple serial buses can monitor the same station/register independently.
+function M.parse_items(text, channel)
 	local items, errs = {}, {}
-	local seen_first = false
 	local lineno = 0
+	local chan = (channel and channel ~= "") and tostring(channel) or ""
 	for line in tostring(text or ""):gmatch("[^\r\n]+") do
 		lineno = lineno + 1
-		local s = line:match("^%s*(.-)%s*$")
+		local s = line:gsub("^\239\187\191", ""):match("^%s*(.-)%s*$")
 		if s ~= "" and s:sub(1, 1) ~= "#" then
 			local cols = {}
 			for c in s:gmatch("[^,;\t]+") do
 				cols[#cols + 1] = c:match("^%s*(.-)%s*$")
 			end
-			if not seen_first and cols[1] and cols[1]:lower() == "station" then
-				seen_first = true
+			if cols[1] and cols[1]:lower() == "station"
+				and cols[2] and cols[2]:lower() == "address" then
+				-- header row (may appear after comments or a UTF-8 BOM)
 			else
-				seen_first = true
 				if #items >= 40 then
-					errs[#errs + 1] = "第 " .. lineno .. " 行：超过最多 40 个采集项，已忽略"
+					errs[#errs + 1] = "第 " .. lineno .. " 行：单通道超过最多 40 个采集项，已忽略"
 					break
 				end
 				local st = parse_num(cols[1])
@@ -39,7 +41,8 @@ function M.parse_items(text)
 				local name = cols[5] or ("S" .. tostring(cols[1]) .. ":" .. tostring(cols[2]))
 				local func = (cols[6] and tonumber(cols[6], 16)) or 0x03
 				local item = { station = st, address = addr, scale = scale,
-					unit = unit, name = name, func = func, line = lineno }
+					unit = unit, name = name, func = func, line = lineno,
+					channel = chan }
 				if not st or st < 1 or st > 247 then
 					item.err = "站号须为 1~247"
 				elseif not addr or addr < 0 or addr > 65535 then
@@ -49,7 +52,8 @@ function M.parse_items(text)
 				elseif func ~= 0x03 and func ~= 0x04 then
 					item.err = "功能码仅支持 03 或 04"
 				else
-					item.key = string.format("%d_%04X_%02X", st, addr, func)
+					local base = string.format("%d_%04X_%02X", st, addr, func)
+					item.key = chan ~= "" and (chan .. "_" .. base) or base
 				end
 				items[#items + 1] = item
 			end
@@ -134,8 +138,9 @@ function M.series_json(items, history)
 				arr[#arr + 1] = string.format("[%d,%.5f]", p.t, p.v)
 			end
 			series[#series + 1] = string.format(
-				'{"key":%s,"name":%s,"unit":%s,"station":%d,"address":"0x%04X","func":"%02X","points":[%s]}',
+				'{"key":%s,"name":%s,"unit":%s,"station":%d,"address":"0x%04X","func":"%02X","channel":%s,"channel_name":%s,"points":[%s]}',
 				jstr(it.key), jstr(it.name), jstr(it.unit), it.station, it.address, it.func,
+				jstr(it.channel or ""), jstr(it.channel_name or ""),
 				table.concat(arr, ","))
 		end
 	end
