@@ -11,8 +11,9 @@ local d = require("plcgw.batch").defaults()
 .vfd-row { display:flex; align-items:center; flex-wrap:wrap; margin:7px 0; }
 .vfd-row label { width:170px; font-weight:600; color:#414b55; }
 .vfd-row input, .vfd-row select { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
+.vfd-row input.station { width:90px; font-weight:700; font-size:15px; border-color:#6ca4e8; background:#f5faff; }
 .vfd-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
-textarea#csv { width:100%; height:230px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; }
+textarea#csv { width:100%; height:250px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; }
 .vfd-actions { margin-top:12px; }
 .vfd-actions button { height:34px; padding:0 16px; margin-right:10px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
 .vfd-actions button.primary { background:linear-gradient(#2e83e8,#1b6ac9); border-color:#155aa8; color:#fff; }
@@ -21,13 +22,16 @@ textarea#csv { width:100%; height:230px; font-family:Consolas,Monaco,monospace; 
 .vfd-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; }
 </style>
 <div class="vfd-wrap">
-  <h2><%:变频器批量参数下载%></h2>
+  <h2><%:变频器批量参数下载（单台）%></h2>
   <div class="vfd-warn">
-    <strong><%:安全提示：%></strong><%:批量写入会直接修改变频器参数，错误寄存器或数值可能造成电机异常运行或设备损坏。请先核对变频器手册的寄存器地址与倍率，建议先用「读取参数并与 CSV 对比」查看当前值与差异，只勾选确实需要修改的参数，并确认电机处于安全停机状态后再写入。%>
+    <strong><%:安全提示：%></strong><%:本页一次只操作「一台」变频器（单一站号），批量下发的是这一台变频器的多个参数，避免多机混写出错。请先核对目标站号与手册中的寄存器地址、倍率；建议先用「读取参数并与 CSV 对比」查看当前值与差异，只勾选确实需要修改的参数，并确认电机处于安全停机状态后再写入。%>
   </div>
   <form method="post" action="<%=url('admin/network/vfdbatch/run')%>">
     <div class="vfd-card">
-      <h3><%:串口与总线设置%></h3>
+      <h3><%:目标变频器与串口设置%></h3>
+      <div class="vfd-row"><label for="station"><%:目标变频器站号%></label>
+        <input id="station" name="station" class="station" type="number" min="1" max="247" value="<%=d.station%>">
+        <span class="hint"><%:1~247；本页所有参数只发往这「一台」变频器，CSV 中不再写站号%></span></div>
       <div class="vfd-row"><label for="device"><%:串口设备%></label>
         <select id="device" name="device" style="width:260px">
           <option value="auto" <%=d.device == 'auto' and 'selected' or ''%>><%:自动选择外接串口（推荐）%></option>
@@ -46,7 +50,7 @@ textarea#csv { width:100%; height:230px; font-family:Consolas,Monaco,monospace; 
           <% for _, b in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
           <option value="<%=b%>" <%=d.baud == b and 'selected' or ''%>><%=b%></option><% end %>
         </select>
-        <span class="hint"><%:须与所有变频器的通讯波特率一致%></span></div>
+        <span class="hint"><%:须与目标变频器一致%></span></div>
       <div class="vfd-row"><label for="parity"><%:校验位%></label>
         <select id="parity" name="parity">
           <option value="NONE" <%=d.parity == 'NONE' and 'selected' or ''%>><%:无校验%></option>
@@ -60,32 +64,33 @@ textarea#csv { width:100%; height:230px; font-family:Consolas,Monaco,monospace; 
         <input id="timeout" name="timeout" value="1000" style="width:90px">
         <span class="hint"><%:重试%></span>
         <input id="retries" name="retries" value="2" style="width:60px">
-        <span class="hint"><%:次；站数多可适当调大超时%></span></div>
+        <span class="hint"><%:次；参数项较多可适当调大超时%></span></div>
     </div>
     <div class="vfd-card">
-      <h3><%:参数配方（CSV）%></h3>
+      <h3><%:这台变频器的参数配方（CSV）%></h3>
       <div class="vfd-row"><label for="csvfile"><%:导入 CSV 文件%></label>
         <input id="csvfile" type="file" accept=".csv,.txt">
         <span class="hint"><%:选择本地文件后自动填入下方文本框，无需命令行%></span></div>
-      <textarea id="csv" name="csv" placeholder="station,address,value,scale,func,name&#10;1,0x0001,50.00,100,06,运行频率&#10;2,0x0001,50.00,100,06,运行频率"><%:
-# 站号,寄存器地址,数值,倍率,功能码(06或10),参数名(可选)
-# 寄存器值 = 数值 × 倍率；# 开头为注释
-station,address,value,scale,func,name
-1,0x0001,50.00,100,06,运行频率
-2,0x0001,50.00,100,06,运行频率
+      <textarea id="csv" name="csv" placeholder="address,value,scale,func,name&#10;0x0001,50.00,100,06,运行频率&#10;0x0002,20.00,100,06,加速时间"><%:
+# 寄存器地址,数值,倍率,功能码(06或10),参数名(可选)
+# 寄存器值 = 数值 × 倍率；# 开头为注释；只填写目标站号这一台变频器的参数
+address,value,scale,func,name
+0x0001,50.00,100,06,运行频率
+0x0002,20.00,100,06,加速时间
+0x0003,15.00,100,06,减速时间
 %></textarea>
       <div class="vfd-actions">
-        <button type="submit" name="mode" value="dry"><%:仅检测从站（只读）%></button>
+        <button type="submit" name="mode" value="dry"><%:仅检测目标变频器（只读）%></button>
         <button type="submit" name="mode" value="compare" class="primary"><%:读取参数并与 CSV 对比（只读）%></button>
-        <button type="submit" name="mode" value="write" class="danger" onclick="return confirm('确认按配方写入全部参数？请先确保电机安全停机并核对寄存器地址。')"><%:开始批量下载参数（全部写入）%></button>
+        <button type="submit" name="mode" value="write" class="danger" onclick="return confirm('确认向站号 ' + document.getElementById('station').value + ' 的变频器写入全部参数？请先确保电机安全停机并核对寄存器地址。')"><%:开始批量下载参数（全部写入）%></button>
       </div>
       <div class="vfd-note" style="margin-top:12px">
-        <strong><%:推荐流程：%></strong><%:先「仅检测从站」确认通讯，再点「读取参数并与 CSV 对比」逐项查看当前值与目标值，页面会标出「一致 / 不同 / 读取失败」，默认勾选不同项，可自由增删勾选后点「写入已勾选参数」，只下发选中的行，不会改动未勾选参数。%>
+        <strong><%:推荐流程：%></strong><%:填写目标站号 → 点「仅检测目标变频器」确认通讯 → 点「读取参数并与 CSV 对比」逐项查看当前值与目标值 → 默认只勾选「不同」项，可自由增删后点「写入已勾选参数」，只修改选中的参数。%>
       </div>
     </div>
   </form>
   <div class="vfd-note">
-    <strong><%:通用说明：%></strong><%:本功能基于标准 Modbus RTU（功能码 03 读保持寄存器 / 06 写单寄存器 / 10 写单寄存器，协议帧由设备直接生成）。不同品牌变频器的参数寄存器地址与倍率请查阅各自手册后修改配方。执行时会自动暂停「PLC 串口网关」的透明透传与「变频器数据曲线」采集以释放同一串口，完成后自动恢复。%>
+    <strong><%:通用说明：%></strong><%:CSV 每行是目标变频器的一个参数，列为「地址,数值,倍率,功能码,参数名」，不含站号。旧版含 station 列的配方仅在全部行站号相同、且与页面目标站号一致时兼容；若检测到多个站号会直接停止执行，避免误写到其他设备。底层为标准 Modbus RTU（03 读 / 06 写 / 10 写），寄存器地址与倍率请按变频器手册核对。执行时会自动暂停「PLC 串口网关」与「变频器数据曲线」以释放同一串口，完成后自动恢复。%>
   </div>
 </div>
 <script>

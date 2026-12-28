@@ -66,11 +66,11 @@ textarea.recipe { width:100%; height:120px; font-family:Consolas,Monaco,monospac
       <tr><th><%:站号%></th><th><%:波特率%></th><th><%:校验位%></th><th><%:探测寄存器%></th><th><%:原始值%></th><th><%:状态说明%></th></tr>
     </table>
     <div style="margin-top:14px">
-      <div style="font-weight:600;color:#414b55;margin-bottom:6px"><%:在线站号配方模板（数值为占位，请勿直接写入）%></div>
+      <div style="font-weight:600;color:#414b55;margin-bottom:6px"><%:单台变频器参数配方模板（数值为占位，请勿直接写入）%></div>
       <textarea class="recipe" id="recipe" readonly></textarea>
       <div style="margin-top:8px">
         <button class="scan-btn gray" id="btn_copy"><%:复制配方模板%></button>
-        <span class="hint"><%:复制到「变频器批量下载」页粘贴，再按手册填写寄存器地址与数值%></span>
+        <span class="hint"><%:复制到「变频器批量下载」页，填入上方扫描到的目标站号，再按手册填写寄存器地址与数值%></span>
       </div>
     </div>
   </div>
@@ -136,9 +136,10 @@ textarea.recipe { width:100%; height:120px; font-family:Consolas,Monaco,monospac
     });
     if (!stations.length) rows += '<tr><td colspan="6" style="text-align:center;color:#88929c">未发现在线从站</td></tr>';
     $('stations').innerHTML = rows;
-    var lines = ['# 自动扫描发现的在线站号（数值 0 为占位，须按变频器手册填写寄存器与数值后再写入）',
-                 'station,address,value,scale,func'];
-    stations.forEach(function(s){ lines.push(s.station + ',0x0001,0,1,06'); });
+    var lines = ['# 单台变频器参数配方模板（数值 0 为占位；填写目标站号、寄存器与数值后再读取/写入）',
+                 'address,value,scale,func,name',
+                 '0x0001,0,1,06,运行频率',
+                 '0x0002,0,1,06,加速时间'];
     $('recipe').value = lines.join('\n');
   }
 

@@ -8,17 +8,18 @@ local function hidden_fields(r, target_mode)
 	local o = r.opts or {}
 	local out = {}
 	out[#out+1] = '<input type="hidden" name="mode" value="' .. esc(target_mode) .. '">'
-	for _, k in ipairs({'device','baud','parity','databits','stopbits','timeout','retries'}) do
+	for _, k in ipairs({'station','device','baud','parity','databits','stopbits','timeout','retries'}) do
 		out[#out+1] = '<input type="hidden" name="' .. k .. '" value="' .. esc(o[k]) .. '">'
 	end
 	out[#out+1] = '<textarea name="csv" style="display:none">' .. esc(r.csv) .. '</textarea>'
 	return table.concat(out, '\n')
 end
 local mode_title = {
-	dry = '仅检测从站结果',
+	dry = '仅检测目标变频器结果',
 	compare = '读取参数与 CSV 对比结果（只读）',
 	selective = '选择性写入结果',
 	write = '批量下载结果',
+	error = '配方校验失败（未执行）',
 }
 %>
 <style>
@@ -56,8 +57,9 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
       <div class="vfd-err"><%=esc(e)%></div>
     <% end %>
     <p class="vfd-sum">
-      <%:串口：%><strong><%=esc(res.opts.device)%> / <%=esc(res.opts.baud)%> <%=esc(res.opts.parity)%></strong>
-      &nbsp;&nbsp;<%:CSV 行数：%><%=res.total or 0%>
+      <%:目标站号：%><strong><%=esc(res.opts.station or '-')%></strong>（单台变频器）
+      &nbsp;&nbsp;<%:串口：%><strong><%=esc(res.opts.device)%> / <%=esc(res.opts.baud)%> <%=esc(res.opts.parity)%></strong>
+      &nbsp;&nbsp;<%:CSV 参数行数：%><%=res.total or 0%>
       <% if res.mode == 'compare' then %>
         &nbsp;&nbsp;<span class="vfd-ok"><%:一致：%><%=res.same_count%></span>
         &nbsp;&nbsp;<span class="vfd-diff"><%:不同：%><%=res.diff_count%></span>
@@ -146,7 +148,7 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
   </form>
   <% end %>
   <a class="vfd-back gray" href="<%=url('admin/network/vfdbatch')%>"><%:返回修改配方%></a>
-  <% if res.mode ~= 'compare' and not res.csv_empty then %>
+  <% if res.mode ~= 'compare' and not res.fatal and not res.csv_empty then %>
   <button type="button" class="vfd-back" onclick="document.getElementById('recheck_form').submit()"><%:重新读取并对比%></button>
   <% end %>
 </div>

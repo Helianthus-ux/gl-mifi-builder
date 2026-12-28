@@ -32,11 +32,18 @@ local function fmt_val(v)
 end
 M.fmt_val = fmt_val
 
--- CSV columns: station,address,value,scale(optional),func(optional 06|10),name(optional)
--- '#' starts a comment line; a header line beginning with "station" is skipped
-function M.parse_csv(text)
+-- Single-VFD CSV columns: address,value,scale(optional),func(optional 06|10),name(optional)
+-- Every row belongs to the one station entered on the page (target_station).
+-- A legacy CSV with a leading "station" header is accepted only when all rows share
+-- that same station and it matches target_station (prevents mixed-station writes).
+-- Returns rows, errs, fatal (fatal=true means nothing should be sent to the device).
+function M.parse_csv(text, target_station)
+	local station = tonumber(target_station)
+	if not station or station < 1 or station > 247 then station = 1 end
 	local rows, errs = {}, {}
-	local lineno, seen_first = 0, false
+	local lineno, checked_first, legacy = 0, false, false
+	local legacy_stations = {}
+
 	for line in tostring(text or ""):gmatch("[^\r\n]+") do
 		lineno = lineno + 1
 		local s = line:match("^%s*(.-)%s*$")
@@ -45,24 +52,29 @@ function M.parse_csv(text)
 			for c in s:gmatch("[^,;\t]+") do
 				cols[#cols + 1] = c:match("^%s*(.-)%s*$")
 			end
-			if not seen_first and cols[1] and cols[1]:lower() == "station" then
-				seen_first = true -- optional header row
+			local c1 = (cols[1] or ""):lower()
+			if not checked_first then
+				checked_first = true
+				if c1 == "station" then legacy = true end
+			end
+			if c1 == "station" or c1 == "address" then
+				-- optional header row
+			elseif #rows >= MAX_ROWS then
+				errs[#errs + 1] = "第 " .. lineno .. " 行：超过最大 " .. MAX_ROWS .. " 条限制，已忽略"
+				break
 			else
-				seen_first = true
-				if #rows >= MAX_ROWS then
-					errs[#errs + 1] = "第 " .. lineno .. " 行：超过最大 " .. MAX_ROWS .. " 条限制，已忽略"
-					break
-				end
-				local station = parse_num(cols[1])
-				local address = parse_num(cols[2])
-				local value = parse_num(cols[3])
-				local scale = parse_num(cols[4]) or 1
-				local func = (cols[5] and tonumber(cols[5], 16)) or 0x06
+				local off = legacy and 1 or 0
+				local address = parse_num(cols[1 + off])
+				local value = parse_num(cols[2 + off])
+				local scale = parse_num(cols[3 + off]) or 1
+				local func = (cols[4 + off] and tonumber(cols[4 + off], 16)) or 0x06
 				local row = { line = lineno, station = station, address = address,
-					value = value, scale = scale, func = func, name = cols[6] or "" }
-				if not station or station < 1 or station > 247 then
-					row.err = "站号须为 1~247"
-				elseif not address or address < 0 or address > 65535 then
+					value = value, scale = scale, func = func, name = cols[5 + off] or "" }
+				if legacy then
+					local st = parse_num(cols[1])
+					legacy_stations[st or tostring(cols[1])] = true
+				end
+				if not address or address < 0 or address > 65535 then
 					row.err = "寄存器地址须为 0~65535（支持 0x 前缀）"
 				elseif not value or not scale or scale <= 0 then
 					row.err = "数值或倍率无效"
@@ -80,11 +92,25 @@ function M.parse_csv(text)
 			end
 		end
 	end
-	return rows, errs
+
+	local fatal = false
+	if legacy then
+		local cnt, only = 0, nil
+		for k in pairs(legacy_stations) do cnt = cnt + 1; only = k end
+		if cnt > 1 then
+			fatal = true
+			errs[#errs + 1] = "检测到多个站号：本页一次只对一台变频器批量下载参数，请在页面填写目标站号，配方使用 address,value,scale,func,name 格式（不写站号列）。"
+		elseif only ~= nil and tonumber(only) ~= station then
+			fatal = true
+			errs[#errs + 1] = "CSV 中的站号 " .. tostring(only) .. " 与页面目标站号 " .. station .. " 不一致，请确认后重试；本页一次只操作一台变频器。"
+		end
+	end
+	return rows, errs, fatal
 end
 
 function M.defaults()
 	return {
+		station  = "1",
 		device   = uci_default("device", "auto"),
 		baud     = uci_default("baud", "19200"),
 		parity   = uci_default("parity", "EVEN"),
@@ -253,24 +279,16 @@ function M.run(opts, rows)
 		res.error = err
 	else
 		if opts.dry_run then
-			-- Read-only: probe unique stations with FC 0x03, no parameters are written
-			local seen, stations = {}, {}
-			for _, r in ipairs(rows) do
-				if not r.err and not seen[r.station] then
-					seen[r.station] = true
-					stations[#stations + 1] = r.station
-				end
-			end
-			for _, st in ipairs(stations) do
-				local ok, extra = mb.read_regs(fd, st, 0, 1, timeout, retries)
-				-- A Modbus exception response still proves the slave is alive
-				local online = ok or tostring(extra):find("从站异常", 1, true) ~= nil
-				res.rows[#res.rows + 1] = { station = st, ok = online and true or false,
-					msg = ok and "从站在线（只读探测，未写入）"
-						or (online and "从站在线（0x0000 不可读，但设备已响应；未写入）" or tostring(extra)) }
-				if online then res.ok_count = res.ok_count + 1 else res.fail_count = res.fail_count + 1 end
-			end
-			res.total = #res.rows
+			-- Read-only: probe the single target station with FC 0x03, no parameters are written
+			local st = tonumber(opts.station) or (rows[1] and rows[1].station) or 1
+			local ok, extra = mb.read_regs(fd, st, 0, 1, timeout, retries)
+			-- A Modbus exception response still proves the target VFD is alive
+			local online = ok or tostring(extra):find("从站异常", 1, true) ~= nil
+			res.rows[#res.rows + 1] = { station = st, ok = online and true or false,
+				msg = ok and "目标变频器在线（只读探测，未写入）"
+					or (online and "目标变频器在线（0x0000 不可读，但设备已响应；未写入）" or tostring(extra)) }
+			if online then res.ok_count = 1 else res.fail_count = 1 end
+			res.total = 1
 		else
 			for _, r in ipairs(rows) do
 				if selected and not selected[r.line] then

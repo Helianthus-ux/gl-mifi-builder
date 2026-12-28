@@ -32,7 +32,10 @@ function action_run()
 
 	local defaults = batch.defaults()
 	local mode = http.formvalue("mode") or "write"
+	local station = tonumber(http.formvalue("station")) or tonumber(defaults.station) or 1
+	if station < 1 or station > 247 then station = 1 end
 	local opts = {
+		station  = station,
 		device   = http.formvalue("device") or defaults.device,
 		baud     = http.formvalue("baud") or defaults.baud,
 		parity   = http.formvalue("parity") or defaults.parity,
@@ -44,10 +47,17 @@ function action_run()
 		dry_run  = (mode == "dry"),
 	}
 	local csv = http.formvalue("csv") or ""
-	local rows, parse_errs = batch.parse_csv(csv)
+	local rows, parse_errs, fatal = batch.parse_csv(csv, station)
 
 	local result
-	if mode == "compare" then
+	if fatal then
+		result = {
+			mode = "error", opts = opts, rows = {}, total = #rows,
+			ok_count = 0, fail_count = 0, same_count = 0, diff_count = 0,
+			invalid_count = 0, skipped = 0, fatal = true,
+			error = "配方校验未通过：已停止执行，未向变频器发送或写入任何参数。",
+		}
+	elseif mode == "compare" then
 		result = batch.compare(opts, rows)
 	else
 		if mode == "selective" then opts.only_lines = selected_lines() end
