@@ -94,7 +94,8 @@ function M.run(opts, rows)
 		fail_count = 0,
 	}
 
-	-- Release the serial port held by the transparent gateway while batch running
+	-- Release the serial port held by the collector / transparent gateway while batch running
+	os.execute("/etc/init.d/vfdmon stop >/dev/null 2>&1")
 	os.execute("pidof ser2net >/dev/null 2>&1 && /etc/init.d/plcgw stop >/dev/null 2>&1")
 
 	local fd, err = mb.open_serial(opts.device, opts.baud, opts.parity, opts.databits, opts.stopbits)
@@ -143,6 +144,7 @@ function M.run(opts, rows)
 
 	-- Restore transparent gateway if enabled in UCI
 	os.execute("[ \"$(uci -q get plcgw.main.enabled)\" = \"1\" ] && /etc/init.d/plcgw start >/dev/null 2>&1")
+	os.execute("[ \"$(uci -q get vfdmon.main.enabled)\" = \"1\" ] && /etc/init.d/vfdmon start >/dev/null 2>&1")
 
 	return res
 end

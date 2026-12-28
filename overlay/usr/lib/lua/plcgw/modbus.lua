@@ -1,5 +1,5 @@
 -- Minimal Modbus RTU master over serial (Lua 5.1 + nixio)
--- Supports FC 0x03 (read holding registers), 0x06 (write single), 0x10 (write multiple)
+-- Supports FC 0x03 (holding), 0x04 (input), 0x06 (write single), 0x10 (write multiple)
 
 local nixio = require "nixio"
 
@@ -119,7 +119,7 @@ local function transact(fd, req, timeout_ms)
 	end
 
 	local need = 5
-	if func == 0x03 then need = b3 + 2 end
+	if func == 0x03 or func == 0x04 then need = b3 + 2 end
 	local tail, terr = read_exact(fd, need, timeout_ms)
 	if not tail then return nil, terr end
 	local resp = head .. tail
@@ -132,6 +132,15 @@ end
 
 function M.read_regs(fd, station, reg, qty, timeout_ms, retries)
 	local req = frame(station, string.char(0x03) .. word(reg) .. word(qty))
+	for attempt = 1, (retries or 1) do
+		local ok, resp_or_err = transact(fd, req, timeout_ms or 1000)
+		if ok then return true, resp_or_err end
+		if attempt == (retries or 1) then return nil, resp_or_err end
+	end
+end
+
+function M.read_input_regs(fd, station, reg, qty, timeout_ms, retries)
+	local req = frame(station, string.char(0x04) .. word(reg) .. word(qty))
 	for attempt = 1, (retries or 1) do
 		local ok, resp_or_err = transact(fd, req, timeout_ms or 1000)
 		if ok then return true, resp_or_err end
