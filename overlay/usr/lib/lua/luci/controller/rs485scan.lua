@@ -7,11 +7,11 @@ local RESULT = DIR .. "/result.json"
 local PIDFILE = DIR .. "/pid"
 
 function index()
-	entry({"admin", "network", "rs485scan"}, template("rs485scan"), _("RS485 自动扫描"), 90).leaf = true
-	entry({"admin", "network", "rs485scan", "start"}, call("action_start")).leaf = true
-	entry({"admin", "network", "rs485scan", "status"}, call("action_status")).leaf = true
-	entry({"admin", "network", "rs485scan", "stop"}, call("action_stop")).leaf = true
-	entry({"admin", "network", "rs485scan", "apply"}, call("action_apply")).leaf = true
+	entry({"admin", "plc", "rs485scan"}, template("rs485scan"), _("RS485 自动扫描"), 30).leaf = true
+	entry({"admin", "plc", "rs485scan", "start"}, call("action_start")).leaf = true
+	entry({"admin", "plc", "rs485scan", "status"}, call("action_status")).leaf = true
+	entry({"admin", "plc", "rs485scan", "stop"}, call("action_stop")).leaf = true
+	entry({"admin", "plc", "rs485scan", "apply"}, call("action_apply")).leaf = true
 end
 
 local function json_reply(s)

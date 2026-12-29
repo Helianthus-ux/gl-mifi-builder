@@ -3,9 +3,9 @@ module("luci.controller.vfdmon", package.seeall)
 local MAX_CHANNELS = 2
 
 function index()
-	entry({"admin", "network", "vfdmon"}, template("vfdmon"), _("变频器数据曲线"), 92).leaf = true
-	entry({"admin", "network", "vfdmon", "data"}, call("action_data")).leaf = true
-	entry({"admin", "network", "vfdmon", "apply"}, call("action_apply")).leaf = true
+	entry({"admin", "plc", "vfdmon"}, template("vfdmon"), _("变频器数据曲线"), 40).leaf = true
+	entry({"admin", "plc", "vfdmon", "data"}, call("action_data")).leaf = true
+	entry({"admin", "plc", "vfdmon", "apply"}, call("action_apply")).leaf = true
 end
 
 local function uci_get(key)
@@ -160,5 +160,5 @@ function action_apply()
 	else
 		os.execute("/etc/init.d/vfdmon stop >/dev/null 2>&1")
 	end
-	http.redirect(dispatcher.build_url("admin/network/vfdmon"))
+	http.redirect(dispatcher.build_url("admin/plc/vfdmon"))
 end

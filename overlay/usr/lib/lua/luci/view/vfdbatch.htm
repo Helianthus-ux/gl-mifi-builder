@@ -34,7 +34,7 @@ textarea#csv { width:100%; height:250px; font-family:Consolas,Monaco,monospace; 
   <div class="vfd-warn">
     <strong><%:安全提示：%></strong><%:本页一次只操作「一台」变频器（单一站号），批量下发的是这一台变频器的多个参数，避免多机混写出错。请先核对目标站号与手册中的寄存器地址、倍率；建议先用「读取参数并与 CSV 对比」查看当前值与差异，只勾选确实需要修改的参数，并确认电机处于安全停机状态后再写入。%>
   </div>
-  <form method="post" action="<%=url('admin/network/vfdbatch/run')%>">
+  <form method="post" action="<%=url('admin/plc/vfdbatch/run')%>">
     <div class="vfd-card">
       <h3><%:目标变频器与串口设置%></h3>
       <div class="vfd-row"><label for="station"><%:目标变频器站号%></label>
@@ -120,7 +120,7 @@ address,value,scale,func,name
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var BASE = "<%=url('admin/network/rs485scan')%>";
+  var BASE = "<%=url('admin/plc/rs485scan')%>";
   var timer = null;
 
   function esc(s){

@@ -84,7 +84,7 @@ table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
   <div class="vfd-card">
     <h3>多路采集设置</h3>
     <div class="vfd-pad">
-      <form method="post" action="<%=url('admin/network/vfdmon/apply')%>">
+      <form method="post" action="<%=url('admin/plc/vfdmon/apply')%>">
         <div class="vfd-row"><label for="enable">启用采集</label>
           <input id="enable" name="enable" type="checkbox" value="1" <%=cfg('enabled','0') == '1' and 'checked' or ''%>>
           <span class="hint">启动时会暂停「PLC 串口网关」透明透传以独占串口，停止后自动恢复；各通道按顺序轮询</span></div>
@@ -150,7 +150,7 @@ table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
 <script>
 (function(){
   var COLORS = ['#1b6ac9','#d35400','#239b56','#8e44ad','#c0392b','#008b8b','#b7950b','#34495e'];
-  var DATA_URL = "<%=url('admin/network/vfdmon/data')%>";
+  var DATA_URL = "<%=url('admin/plc/vfdmon/data')%>";
   var L = 52, R = 16, T = 14, B = 30, W = 900, H = 280;
   var state = { series: [], channels: [], enabled: false, pick: 'all', chpick: 'all' };
 

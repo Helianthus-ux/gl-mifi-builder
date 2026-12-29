@@ -1,8 +1,8 @@
 module("luci.controller.vfdbatch", package.seeall)
 
 function index()
-	entry({"admin", "network", "vfdbatch"}, template("vfdbatch"), _("变频器批量下载"), 91).leaf = true
-	entry({"admin", "network", "vfdbatch", "run"}, call("action_run")).leaf = true
+	entry({"admin", "plc", "vfdbatch"}, template("vfdbatch"), _("变频器参数批量下载"), 20).leaf = true
+	entry({"admin", "plc", "vfdbatch", "run"}, call("action_run")).leaf = true
 end
 
 -- Collect checked row numbers from the hidden list, with checkbox fallback
