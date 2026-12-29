@@ -1,0 +1,495 @@
+# 吉泰科 GTAKE GK820 全参数配方（出厂默认值，共 484 项）
+# 来源：GK820 User Manual 第五章功能参数表 + 附录通讯协议（寄存器高字节=参数组号，低字节=组内序号）
+# 格式：address,value,scale,func,name    实际写入寄存器值 = value × scale
+# 串口：出厂 9600 / 8-N-2 / 站号 1（H0-01=0001、H0-02=1）；网页「停止位」请选 2
+# func=41：写入单寄存器并掉电保存到 EEPROM（GK820 的 06/10 写入掉电不保存）
+# 用法：先点「读取参数并与 CSV 对比」，再只勾选需要修改的差异项写入；切勿全选下发！
+# 安全：本表为手册出厂默认值，全选写入会覆盖现场已调参数、端子配置与通讯设置；请在电机停机状态操作
+# 末尾 3 项 H0-00~H0-02 为通讯口参数，改动会立即改变串口/站号导致断连，请勿批量写入
+# 未纳入的 126 项：U0/U1 只读监控(◎)；A0-00/A0-05/d0-22/d3-22 不可通讯写入；A0-03/A0-04 初始化与备份(危险操作)；
+#   A0-06/C4 校准等保留或只读项；d0-01~18、d3-01~18、E0-00 等按实际电机铭牌填写（无出厂数值）
+address,value,scale,func,name
+0x0001,0,1,41,[A0系统参数] A0-01 参数显示方式
+0x0002,0,1,41,[A0系统参数] A0-02 参数保护
+0x0008,0,1,41,[A0系统参数] A0-08 电机1/2切换
+0x0009,0,1,41,[A0系统参数] A0-09 电机控制方式
+0x0100,0,1,41,[A1自定义显示] A1-00 Display
+0x0101,0,1,41,[A1自定义显示] A1-01 Display
+0x0102,0,1,41,[A1自定义显示] A1-02 Display
+0x0103,0,1,41,[A1自定义显示] A1-03 Display
+0x0104,0,1,41,[A1自定义显示] A1-04 Display
+0x0105,0,1,41,[A1自定义显示] A1-05 Display
+0x0106,0,1,41,[A1自定义显示] A1-06 Display
+0x0107,0,1,41,[A1自定义显示] A1-07 Display
+0x0108,0,1,41,[A1自定义显示] A1-08 Display
+0x0109,0,1,41,[A1自定义显示] A1-09 Display
+0x010A,0,1,41,[A1自定义显示] A1-10 Display
+0x010B,0,1,41,[A1自定义显示] A1-11 Display
+0x010C,0,1,41,[A1自定义显示] A1-12 Display
+0x010D,0,1,41,[A1自定义显示] A1-13 Display
+0x010E,0,1,41,[A1自定义显示] A1-14 Display
+0x010F,0,1,41,[A1自定义显示] A1-15 Display
+0x0110,0,1,41,[A1自定义显示] A1-16 Display
+0x0111,0,1,41,[A1自定义显示] A1-17 Display
+0x0112,0,1,41,[A1自定义显示] A1-18 Display
+0x0113,0,1,41,[A1自定义显示] A1-19 Display
+0x0114,0xFFFF,1,41,[A1自定义显示] A1-20 group setting 1
+0x0115,0xFFFF,1,41,[A1自定义显示] A1-21 group setting 2
+0x0116,8,1,41,[A1自定义显示] A1-22 Fault masking
+0x0200,0,1,41,[b0频率给定] b0-00 频率给定方式
+0x0201,0,1,41,[b0频率给定] b0-01 主频率给定源(0面板/9通讯)
+0x0202,50,100,41,[b0频率给定] b0-02 主频率数字设定(Hz)
+0x0203,0,1,41,[b0频率给定] b0-03 FREQ reference
+0x0204,0,100,41,[b0频率给定] b0-04 setting auxiliary reference
+0x0205,0,1,41,[b0频率给定] b0-05 Auxiliary FREQ range
+0x0206,100,10,41,[b0频率给定] b0-06 Auxiliary FREQ coeff
+0x0207,0,1,41,[b0频率给定] b0-07 and auxiliary FREQ master
+0x0208,50,100,41,[b0频率给定] b0-08 最大输出频率(Hz)
+0x0209,50,100,41,[b0频率给定] b0-09 上限频率(Hz)
+0x020A,0,100,41,[b0频率给定] b0-10 下限频率(Hz)
+0x020B,0,1,41,[b0频率给定] b0-11 reference lower than when FREQ FREQ
+0x020C,0,10,41,[b0频率给定] b0-12 FREQ reference lower than
+0x020D,0,100,41,[b0频率给定] b0-13 limit skip FREQ
+0x020E,0,100,41,[b0频率给定] b0-14 limit skip FREQ
+0x020F,0,100,41,[b0频率给定] b0-15 limit skip FREQ
+0x0210,0,100,41,[b0频率给定] b0-16 limit skip FREQ
+0x0211,0,100,41,[b0频率给定] b0-17 limit skip FREQ
+0x0212,0,100,41,[b0频率给定] b0-18 limit skip FREQ
+0x0213,5,100,41,[b0频率给定] b0-19 Jog frequency
+0x0300,0,1,41,[b1启停控制] b1-00 运行命令给定源(0面板/1端子/2通讯)
+0x0301,0,1,41,[b1启停控制] b1-01 运行命令与频率给定绑定
+0x0302,0,1,41,[b1启停控制] b1-02 Run direction
+0x0303,0,1,41,[b1启停控制] b1-03 Reverse disabled
+0x0304,0,10,41,[b1启停控制] b1-04 between and reverse
+0x0305,0,1,41,[b1启停控制] b1-05 Start method
+0x0306,0,100,41,[b1启停控制] b1-06 Start frequency
+0x0307,0,10,41,[b1启停控制] b1-07 time start
+0x0308,0,10,41,[b1启停控制] b1-08 current at
+0x0309,0,100,41,[b1启停控制] b1-09 DC braking time at start
+0x030A,100,10,41,[b1启停控制] b1-10 Flying start 1 current
+0x030B,2,10,41,[b1启停控制] b1-11 Flying start 1 Decel time
+0x030C,1,10,41,[b1启停控制] b1-12 start adjustment
+0x030D,0,1,41,[b1启停控制] b1-13 Stop method
+0x030E,0,100,41,[b1启停控制] b1-14 DC braking stop
+0x030F,0,10,41,[b1启停控制] b1-15 DC brake current
+0x0310,0,100,41,[b1启停控制] b1-16 DC brake time
+0x0311,1,1,41,[b1启停控制] b1-17 Overexcitation brake
+0x0312,0,1,41,[b1启停控制] b1-18 Dynamic brake
+0x0313,720,1,41,[b1启停控制] b1-19 brake threshold
+0x0314,0,1,41,[b1启停控制] b1-20 when power after power loss
+0x0315,0,10,41,[b1启停控制] b1-21 auto restart up again
+0x0400,1,1,41,[b2加减速] b2-00 加减速时间分辨率(0=0.01s/1=0.1s/2=1s)
+0x0401,6,10,41,[b2加减速] b2-01 加速时间1(s)
+0x0402,6,10,41,[b2加减速] b2-02 减速时间1(s)
+0x0403,6,10,41,[b2加减速] b2-03 加速时间2(s)
+0x0404,6,10,41,[b2加减速] b2-04 减速时间2(s)
+0x0405,6,10,41,[b2加减速] b2-05 加速时间3(s)
+0x0406,6,10,41,[b2加减速] b2-06 减速时间3(s)
+0x0407,6,10,41,[b2加减速] b2-07 加速时间4(s)
+0x0408,6,10,41,[b2加减速] b2-08 减速时间4(s)
+0x0409,6,10,41,[b2加减速] b2-09 time at emergency
+0x040A,6,10,41,[b2加减速] b2-10 Jog Accel time
+0x040B,6,10,41,[b2加减速] b2-11 Jog Decel time
+0x040C,0,1,41,[b2加减速] b2-12 Accel/Decele curve
+0x040D,0,100,41,[b2加减速] b2-13 FREQ of broken-line switching
+0x040E,0,100,41,[b2加减速] b2-14 FREQ of broken-line time switching
+0x040F,0.2,100,41,[b2加减速] b2-15 initial segment
+0x0410,0.2,100,41,[b2加减速] b2-16 last segment
+0x0411,0.2,100,41,[b2加减速] b2-17 initial segment S-curve
+0x0412,0.2,100,41,[b2加减速] b2-18 last segment S-curve
+0x0413,20,10,41,[b2加减速] b2-19 initial Accel S-curve
+0x0414,20,10,41,[b2加减速] b2-20 last Accel S-curve
+0x0415,20,10,41,[b2加减速] b2-21 segment of Decel S- initial
+0x0416,20,10,41,[b2加减速] b2-22 segment of Decel S- last
+0x0500,0,1,41,[C0数字输入] C0-00 command terminals Group condition run up
+0x0501,3,1,41,[C0数字输入] C0-01 Function of terminal X1
+0x0502,4,1,41,[C0数字输入] C0-02 Function of terminal X2
+0x0503,1,1,41,[C0数字输入] C0-03 Function of terminal X3
+0x0504,23,1,41,[C0数字输入] C0-04 Function of terminal X4
+0x0505,11,1,41,[C0数字输入] C0-05 Function of terminal X5
+0x0506,0,1,41,[C0数字输入] C0-06 Function of terminal X6
+0x0507,0,1,41,[C0数字输入] C0-07 Function of terminal X7/DI
+0x0508,0,1,41,[C0数字输入] C0-08 terminal AI1 enabled)
+0x0509,0,1,41,[C0数字输入] C0-09 terminal AI2 enabled)
+0x050A,0,1,41,[C0数字输入] C0-10 Function of terminal AI3
+0x050B,0.01,1000,41,[C0数字输入] C0-11 time digital
+0x050C,0,10,41,[C0数字输入] C0-12 Delay time of terminal X1
+0x050D,0,10,41,[C0数字输入] C0-13 Delay time of terminal X2
+0x050E,0,1,41,[C0数字输入] C0-14 input terminal status setting 1
+0x050F,0,1,41,[C0数字输入] C0-15 input terminal status setting 2
+0x0510,0,1,41,[C0数字输入] C0-16 input terminal status setting 3
+0x0511,0,1,41,[C0数字输入] C0-17 frequency adjustment UP/DOWN
+0x0512,0.03,100,41,[C0数字输入] C0-18 frequency change step UP/DOWN
+0x0513,0,1,41,[C0数字输入] C0-19 terminal mode
+0x0514,0,1,41,[C0数字输入] C0-20 virtual input
+0x0515,0,1,41,[C0数字输入] C0-21 command terminal after
+0x0600,0,1,41,[C1数字输出] C1-00 Y1 output function
+0x0601,0,1,41,[C1数字输出] C1-01 output function used as Y2)
+0x0602,14,1,41,[C1数字输出] C1-02 Relay 1 output function
+0x0603,15,1,41,[C1数字输出] C1-03 Relay 2 output function
+0x0604,0,10,41,[C1数字输出] C1-04 Y1 output delay time
+0x0605,0,10,41,[C1数字输出] C1-05 Y2 output delay time
+0x0606,0,10,41,[C1数字输出] C1-06 Relay 1 output delay time
+0x0607,0,10,41,[C1数字输出] C1-07 Relay 2 output delay time
+0x0608,0,1,41,[C1数字输出] C1-08 state digital
+0x0609,0,1,41,[C1数字输出] C1-09 frequency doubling object
+0x060A,50,100,41,[C1数字输出] C1-10 FDT1 upper value
+0x060B,49,100,41,[C1数字输出] C1-11 FDT1 lower value
+0x060C,25,100,41,[C1数字输出] C1-12 FDT2 upper value
+0x060D,24,100,41,[C1数字输出] C1-13 FDT2 lower value
+0x060E,2.5,100,41,[C1数字输出] C1-14 width attained
+0x060F,5,10,41,[C1数字输出] C1-15 detection
+0x0610,0.5,100,41,[C1数字输出] C1-16 detection
+0x0700,210,1,41,[C2模拟量输入] C2-00 Analog input curve
+0x0701,100,10,41,[C2模拟量输入] C2-01 Curve 1 maximum input
+0x0702,100,10,41,[C2模拟量输入] C2-02 set value
+0x0703,0,10,41,[C2模拟量输入] C2-03 Curve 1 minimum input
+0x0704,0,10,41,[C2模拟量输入] C2-04 set value
+0x0705,100,10,41,[C2模拟量输入] C2-05 Curve 2 maximum input
+0x0706,100,10,41,[C2模拟量输入] C2-06 set value
+0x0707,0,10,41,[C2模拟量输入] C2-07 curve 2 inflection
+0x0708,0,10,41,[C2模拟量输入] C2-08 input of curve 2 inflection point
+0x0709,0,10,41,[C2模拟量输入] C2-09 curve 2 inflection
+0x070A,0,10,41,[C2模拟量输入] C2-10 input of curve 2 inflection point
+0x070B,0,10,41,[C2模拟量输入] C2-11 Curve 2 minimum input
+0x070C,0,10,41,[C2模拟量输入] C2-12 corresponding
+0x070D,100,10,41,[C2模拟量输入] C2-13 Curve 3 maximum input
+0x070E,100,10,41,[C2模拟量输入] C2-14 corresponding
+0x070F,0,10,41,[C2模拟量输入] C2-15 curve 3 inflection
+0x0710,0,10,41,[C2模拟量输入] C2-16 input of curve 3 inflection
+0x0711,0,10,41,[C2模拟量输入] C2-17 curve 3 inflection
+0x0712,0,10,41,[C2模拟量输入] C2-18 input of curve 3 inflection
+0x0713,0,10,41,[C2模拟量输入] C2-19 Curve 3 minimum input
+0x0714,0,10,41,[C2模拟量输入] C2-20 corresponding to minimum input
+0x0715,0.1,1000,41,[C2模拟量输入] C2-21 AI1 terminal filtering time
+0x0716,0.1,1000,41,[C2模拟量输入] C2-22 AI2 terminal filtering time
+0x0717,0.1,1000,41,[C2模拟量输入] C2-23 AI3 terminal filtering time
+0x0718,50,10,41,[C2模拟量输入] C2-24 DI maximum input
+0x0719,100,10,41,[C2模拟量输入] C2-25 corresponding input
+0x071A,0,10,41,[C2模拟量输入] C2-26 DI minimum input
+0x071B,0,10,41,[C2模拟量输入] C2-27 corresponding input
+0x071C,0.001,1000,41,[C2模拟量输入] C2-28 DI filtering time
+0x071D,100,10,41,[C2模拟量输入] C2-29 Analog switchover gain
+0x0800,2,1,41,[C3模拟量输出] C3-00 AO1 output function
+0x0801,1,1,41,[C3模拟量输出] C3-01 AO2 output function
+0x0802,0,1,41,[C3模拟量输出] C3-02 output function used as DO)
+0x0803,0,10,41,[C3模拟量输出] C3-03 AO1 offset
+0x0804,1,1000,41,[C3模拟量输出] C3-04 AO1 gain
+0x0805,0,10,41,[C3模拟量输出] C3-05 AO1 filtering time
+0x0806,0,10,41,[C3模拟量输出] C3-06 AO2 offset
+0x0807,1,1000,41,[C3模拟量输出] C3-07 AO2 gain
+0x0808,0,10,41,[C3模拟量输出] C3-08 AO2 filtering time
+0x0809,50,10,41,[C3模拟量输出] C3-09 output
+0x080A,0,1,41,[C3模拟量输出] C3-10 DO output center point
+0x080B,0,100,41,[C3模拟量输出] C3-11 DO output filtering time
+0x0900,0,1,41,[C4模拟量校正] C4-00 Analog correction
+0x0902,1,100,41,[C4模拟量校正] C4-02 AI1 point 1
+0x0904,9,100,41,[C4模拟量校正] C4-04 AI1 point 2
+0x0906,1,100,41,[C4模拟量校正] C4-06 AI2 point 1
+0x0908,9,100,41,[C4模拟量校正] C4-08 AI2 point 2
+0x090A,1,100,41,[C4模拟量校正] C4-10 AI3 point 1
+0x090C,9,100,41,[C4模拟量校正] C4-12 AI3 point 2 Group d
+0x0A00,1,1,41,[d0电机1参数] d0-00 Type of motor 1
+0x0A02,380,1,41,[d0电机1参数] d0-02 Rated voltage of motor 1
+0x0A04,50,100,41,[d0电机1参数] d0-04 frequency motor
+0x0A05,4,1,41,[d0电机1参数] d0-05 Pole number of motor 1
+0x0A13,30,10,41,[d0电机1参数] d0-19 current synch
+0x0A14,0,10,41,[d0电机1参数] d0-20 synch
+0x0A15,0,1,41,[d0电机1参数] d0-21 initial angle motor 1
+0x0A17,1,1,41,[d0电机1参数] d0-23 Overload protection of motor 1
+0x0A18,5,10,41,[d0电机1参数] d0-24 protection time motor 1
+0x0A19,1,1,41,[d0电机1参数] d0-25 transducer input motor 1
+0x0A1A,10,100,41,[d0电机1参数] d0-26 threshold of motor 1 protection transducer
+0x0A1B,0,100,41,[d0电机1参数] d0-27 SW rotary speed track Kp
+0x0A1C,2,100,41,[d0电机1参数] d0-28 SW rotary speed track Ki
+0x0B00,0,1,41,[d1电机1V/F] d1-00 V/f curve setting
+0x0B01,50,100,41,[d1电机1V/F] d1-01 V/f frequency value f3
+0x0B02,100,10,41,[d1电机1V/F] d1-02 V/f voltage value V3
+0x0B03,0,100,41,[d1电机1V/F] d1-03 V/f frequency value f2
+0x0B04,0,10,41,[d1电机1V/F] d1-04 V/f voltage value V2
+0x0B05,0,100,41,[d1电机1V/F] d1-05 V/f frequency value f1
+0x0B06,0,10,41,[d1电机1V/F] d1-06 V/f voltage value V1
+0x0B07,0,100,41,[d1电机1V/F] d1-07 V/f frequency value f0
+0x0B08,0,10,41,[d1电机1V/F] d1-08 V/f voltage value V0
+0x0B09,0,10,41,[d1电机1V/F] d1-09 Torque boost
+0x0B0A,100,10,41,[d1电机1V/F] d1-10 Slip compensation gain
+0x0B0B,0,100,41,[d1电机1V/F] d1-11 Droop control
+0x0B0C,1,1,41,[d1电机1V/F] d1-12 Current limitation mode
+0x0B0D,160,10,41,[d1电机1V/F] d1-13 setting current
+0x0B0E,0.5,1000,41,[d1电机1V/F] d1-14 limit coeff on flux
+0x0B0F,0,10,41,[d1电机1V/F] d1-15 Energy saving percentage
+0x0B10,66,1,41,[d1电机1V/F] d1-16 gain 1
+0x0B11,0,1,41,[d1电机1V/F] d1-17 gain 2
+0x0C00,0,1,41,[d2电机1矢量] d2-00 Speed/torque control
+0x0C01,2,10,41,[d2电机1矢量] d2-01 gain Kp1
+0x0C02,0.2,1000,41,[d2电机1矢量] d2-02 time Ti1
+0x0C03,2,10,41,[d2电机1矢量] d2-03 gain Kp2
+0x0C04,0.2,1000,41,[d2电机1矢量] d2-04 time Ti2
+0x0C05,5,100,41,[d2电机1矢量] d2-05 frequency
+0x0C06,10,100,41,[d2电机1矢量] d2-06 frequency
+0x0C07,0.3,10,41,[d2电机1矢量] d2-07 ASR input filtering time
+0x0C08,0.3,10,41,[d2电机1矢量] d2-08 ASR output filtering time
+0x0C09,1,1000,41,[d2电机1矢量] d2-09 ACR proportion Kp
+0x0C0A,1,1000,41,[d2电机1矢量] d2-10 ACR integration Ki
+0x0C0B,0.2,1000,41,[d2电机1矢量] d2-11 Pre-excitation time
+0x0C0C,0,1,41,[d2电机1矢量] d2-12 torque restriction
+0x0C0D,0,1,41,[d2电机1矢量] d2-13 torque restriction
+0x0C0E,180,10,41,[d2电机1矢量] d2-14 setting driven limit value
+0x0C0F,180,10,41,[d2电机1矢量] d2-15 setting braking limit value
+0x0C10,50,10,41,[d2电机1矢量] d2-16 limit coefficient in
+0x0C11,100,10,41,[d2电机1矢量] d2-17 slip compensation
+0x0C12,100,10,41,[d2电机1矢量] d2-18 Brake slip compensation gain
+0x0C13,0,1,41,[d2电机1矢量] d2-19 Torque reference source
+0x0C14,0,10,41,[d2电机1矢量] d2-20 Digital setting of torque
+0x0C15,0,1,41,[d2电机1矢量] d2-21 source under torque speed limitation
+0x0C16,0,1,41,[d2电机1矢量] d2-22 source under torque speed limitation
+0x0C17,50,100,41,[d2电机1矢量] d2-23 value under torque speed limited
+0x0C18,50,100,41,[d2电机1矢量] d2-24 value under torque speed limited
+0x0C19,0.1,100,41,[d2电机1矢量] d2-25 Set torque accel/decel time
+0x0C1A,0,100,41,[d2电机1矢量] d2-26 torque frequency 1
+0x0C1B,10,100,41,[d2电机1矢量] d2-27 torque frequency 2
+0x0C1C,120,10,41,[d2电机1矢量] d2-28 Low-frequency torque
+0x0C1D,1,1000,41,[d2电机1矢量] d2-29 ACR proportion Kp
+0x0C1E,1,1000,41,[d2电机1矢量] d2-30 ACR integration Ki
+0x0D00,0,1,41,[d3电机2参数] d3-00 Type of motor 2
+0x0D02,380,1,41,[d3电机2参数] d3-02 Rated voltage of motor 2
+0x0D04,50,100,41,[d3电机2参数] d3-04 frequency motor
+0x0D05,4,1,41,[d3电机2参数] d3-05 Pole number of motor 2
+0x0D13,30,10,41,[d3电机2参数] d3-19 current synch
+0x0D14,0,10,41,[d3电机2参数] d3-20 Initial angle of synch motor 2
+0x0D15,0,1,41,[d3电机2参数] d3-21 initial angle motor 2
+0x0D17,1,1,41,[d3电机2参数] d3-23 protection motor 2
+0x0D18,5,10,41,[d3电机2参数] d3-24 protection time motor 2
+0x0D19,1,1,41,[d3电机2参数] d3-25 transducer input motor 2
+0x0D1A,10,100,41,[d3电机2参数] d3-26 threshold of motor 2 protection transducer
+0x0E00,0,1,41,[d4电机2V/F] d4-00 V/f curve setting
+0x0E01,50,100,41,[d4电机2V/F] d4-01 V/f frequency value f3
+0x0E02,100,10,41,[d4电机2V/F] d4-02 V/f voltage value V3
+0x0E03,0,100,41,[d4电机2V/F] d4-03 V/f frequency value f2
+0x0E04,0,10,41,[d4电机2V/F] d4-04 V/f voltage value V2
+0x0E05,0,100,41,[d4电机2V/F] d4-05 V/f frequency value f1
+0x0E06,0,10,41,[d4电机2V/F] d4-06 V/f voltage value V1
+0x0E07,0,100,41,[d4电机2V/F] d4-07 V/f frequency value f0
+0x0E08,0,10,41,[d4电机2V/F] d4-08 V/f voltage value V0
+0x0E09,0,10,41,[d4电机2V/F] d4-09 Torque boost
+0x0E0A,100,10,41,[d4电机2V/F] d4-10 Slip compensation gain
+0x0E0B,0,100,41,[d4电机2V/F] d4-11 Droop control
+0x0E0C,1,1,41,[d4电机2V/F] d4-12 Current limitation mode
+0x0E0D,160,10,41,[d4电机2V/F] d4-13 setting current
+0x0E0E,0.5,1000,41,[d4电机2V/F] d4-14 limit coeff on flux
+0x0E0F,0,10,41,[d4电机2V/F] d4-15 Energy saving percentage
+0x0E10,16,1,41,[d4电机2V/F] d4-16 V/f oscillation suppression gain 1
+0x0E11,20,1,41,[d4电机2V/F] d4-17 V/f oscillation suppression gain 2
+0x0F00,0,1,41,[d5电机2矢量] d5-00 Speed/torque control
+0x0F01,2,10,41,[d5电机2矢量] d5-01 gain Kp1
+0x0F02,0.2,1000,41,[d5电机2矢量] d5-02 time Ti1
+0x0F03,2,10,41,[d5电机2矢量] d5-03 gain Kp2
+0x0F04,0.2,1000,41,[d5电机2矢量] d5-04 time Ti2
+0x0F05,5,100,41,[d5电机2矢量] d5-05 ASR switching frequency 1
+0x0F06,10,100,41,[d5电机2矢量] d5-06 frequency
+0x0F07,0.3,10,41,[d5电机2矢量] d5-07 ASR input filtering time
+0x0F08,0.3,10,41,[d5电机2矢量] d5-08 ASR output filtering time
+0x0F09,1,1000,41,[d5电机2矢量] d5-09 ACR proportion coeff Kp
+0x0F0A,1,1000,41,[d5电机2矢量] d5-10 ACR integration coeff Ki
+0x0F0B,0.2,1000,41,[d5电机2矢量] d5-11 Pre-excitation time
+0x0F0C,0,1,41,[d5电机2矢量] d5-12 Driven torque restriction source
+0x0F0D,0,1,41,[d5电机2矢量] d5-13 Braking torque restriction source
+0x0F0E,180,10,41,[d5电机2矢量] d5-14 setting driven limit value
+0x0F0F,180,10,41,[d5电机2矢量] d5-15 setting braking limit value
+0x0F10,50,10,41,[d5电机2矢量] d5-16 limit coefficient in
+0x0F11,100,10,41,[d5电机2矢量] d5-17 slip compensation
+0x0F12,100,10,41,[d5电机2矢量] d5-18 slip compensation
+0x0F13,0,1,41,[d5电机2矢量] d5-19 Torque reference source
+0x0F14,0,10,41,[d5电机2矢量] d5-20 Digital setting of torque
+0x0F15,0,1,41,[d5电机2矢量] d5-21 source under torque speed limitation
+0x0F16,0,1,41,[d5电机2矢量] d5-22 source under torque speed limitation
+0x0F17,50,100,41,[d5电机2矢量] d5-23 value under torque speed limited
+0x0F18,50,100,41,[d5电机2矢量] d5-24 value under torque speed limited
+0x0F19,0.1,100,41,[d5电机2矢量] d5-25 Set torque accel/decel time
+0x0F1A,0,10,41,[d5电机2矢量] d5-26 friction torque
+0x0F1B,0,10,41,[d5电机2矢量] d5-27 friction torque
+0x0F1C,0,1000,41,[d5电机2矢量] d5-28 inertia coeff
+0x1000,0,1,41,[d6编码器] d6-00 feedback encoder
+0x1001,1024,1,41,[d6编码器] d6-01 Resolution of encoder 1
+0x1002,0,1,41,[d6编码器] d6-02 Direction of encoder 1
+0x1003,1000,1,41,[d6编码器] d6-03 motor speed to encoder 1 the ratio
+0x1004,1000,1,41,[d6编码器] d6-04 motor speed to encoder 1
+0x1005,3,10,41,[d6编码器] d6-05 time
+0x1006,0,1,41,[d6编码器] d6-06 Type of encoder 2
+0x1007,1024,1,41,[d6编码器] d6-07 Resolution of encoder 2
+0x1008,0,1,41,[d6编码器] d6-08 Direction of encoder 2
+0x1009,1000,1,41,[d6编码器] d6-09 motor speed to encoder 2 the ratio
+0x100A,1000,1,41,[d6编码器] d6-10 motor speed to encoder 2
+0x100B,3,10,41,[d6编码器] d6-11 time
+0x100C,11,1,41,[d6编码器] d6-12 excessive speed deviation
+0x100D,120,10,41,[d6编码器] d6-13 Detected value of over-speed (OS)
+0x100E,0.5,100,41,[d6编码器] d6-14 Detected time of over-speed (OS)
+0x100F,10,10,41,[d6编码器] d6-15 excessive speed value (DEV)
+0x1010,1,100,41,[d6编码器] d6-16 excessive speed time (DEV)
+0x1101,100,1,41,[E0增强功能] E0-01 PWM optimization
+0x1102,0,1,41,[E0增强功能] E0-02 when run time
+0x1103,0,10,41,[E0增强功能] E0-03 run time
+0x1104,0,10,41,[E0增强功能] E0-04 run time
+0x1105,0,1,41,[E0增强功能] E0-05 Mechanical brake control
+0x1106,2.5,100,41,[E0增强功能] E0-06 brake open
+0x1107,120,10,41,[E0增强功能] E0-07 brake open
+0x1108,1,10,41,[E0增强功能] E0-08 time after open
+0x1109,2,100,41,[E0增强功能] E0-09 brake
+0x110A,0,10,41,[E0增强功能] E0-10 brake close time
+0x110B,1,10,41,[E0增强功能] E0-11 brake close time
+0x1200,1,1,41,[E1保护] E1-00 Overvoltage stall
+0x1201,130,1,41,[E1保护] E1-01 stall voltage
+0x1202,0,1,41,[E1保护] E1-02 Undervoltage stall
+0x1203,0,1,41,[E1保护] E1-03 Overload alarm
+0x1204,180,10,41,[E1保护] E1-04 Overload alarm threshold
+0x1205,5,10,41,[E1保护] E1-05 alarm detecting
+0x1206,0,1,41,[E1保护] E1-06 Protection action 1
+0x1207,3001,1,41,[E1保护] E1-07 Protection action 2
+0x1208,0,1,41,[E1保护] E1-08 after power
+0x1209,0,1,41,[E1保护] E1-09 Fault auto-reset times
+0x120A,2,10,41,[E1保护] E1-10 Auto-reset interval
+0x120B,10,1,41,[E1保护] E1-11 Relay action on drive fault
+0x120C,0,1,41,[E1保护] E1-12 Cooling fan control
+0x120D,80,10,41,[E1保护] E1-13 alarm
+0x1300,0,1,41,[F0过程PID] F0-00 PID reference
+0x1301,50,10,41,[F0过程PID] F0-01 PID digital setting
+0x1302,0,1,41,[F0过程PID] F0-02 PID feedback
+0x1303,10,1,41,[F0过程PID] F0-03 PID adjustment
+0x1304,0,1,41,[F0过程PID] F0-04 and negative
+0x1305,0,100,41,[F0过程PID] F0-05 time PID
+0x1306,0,100,41,[F0过程PID] F0-06 time PID
+0x1307,0,100,41,[F0过程PID] F0-07 Filtering time of PID output
+0x1308,50,10,41,[F0过程PID] F0-08 Proportional gain Kp1
+0x1309,0.5,1000,41,[F0过程PID] F0-09 Integration time Ti1
+0x130A,0,1000,41,[F0过程PID] F0-10 Derivative time Td1
+0x130B,50,10,41,[F0过程PID] F0-11 Proportional gain Kp2
+0x130C,0.5,1000,41,[F0过程PID] F0-12 Integration time Ti2
+0x130D,0,1000,41,[F0过程PID] F0-13 Derivative time Td2
+0x130E,0,1,41,[F0过程PID] F0-14 PID parameter switchover
+0x130F,20,10,41,[F0过程PID] F0-15 under PID auto
+0x1310,0.002,1000,41,[F0过程PID] F0-16 Sampling period T
+0x1311,0,10,41,[F0过程PID] F0-17 PID offset limit
+0x1312,0.5,10,41,[F0过程PID] F0-18 PID derivative limit
+0x1313,0,10,41,[F0过程PID] F0-19 PID initial value
+0x1314,0,10,41,[F0过程PID] F0-20 value holding
+0x1315,0,10,41,[F0过程PID] F0-21 loss value
+0x1316,1,10,41,[F0过程PID] F0-22 loss time
+0x1317,50,100,41,[F0过程PID] F0-23 opposite to rotary set when
+0x1318,0,1,41,[F0过程PID] F0-24 PID computation option
+0x1400,0,1,41,[F1多段速] F1-00 Group set source
+0x1401,0,1,41,[F1多段速] F1-01 set source
+0x1402,0,10,41,[F1多段速] F1-02 Multi-step frequency 0
+0x1403,0,10,41,[F1多段速] F1-03 Multi-step frequency 1
+0x1404,0,10,41,[F1多段速] F1-04 Multi-step frequency 2
+0x1405,0,10,41,[F1多段速] F1-05 Multi-step frequency 3
+0x1406,0,10,41,[F1多段速] F1-06 Multi-step frequency 4
+0x1407,0,10,41,[F1多段速] F1-07 Multi-step frequency 5
+0x1408,0,10,41,[F1多段速] F1-08 Multi-step frequency 6
+0x1409,0,10,41,[F1多段速] F1-09 Multi-step frequency 7
+0x140A,0,10,41,[F1多段速] F1-10 Multi-step frequency 8
+0x140B,0,10,41,[F1多段速] F1-11 Multi-step frequency 9
+0x140C,0,10,41,[F1多段速] F1-12 Multi-step frequency 10
+0x140D,0,10,41,[F1多段速] F1-13 Multi-step frequency 11
+0x140E,0,10,41,[F1多段速] F1-14 Multi-step frequency 12
+0x140F,0,10,41,[F1多段速] F1-15 Multi-step frequency 13
+0x1410,0,10,41,[F1多段速] F1-16 Multi-step frequency 14
+0x1411,0,10,41,[F1多段速] F1-17 Multi-step frequency 15
+0x1500,0,1,41,[F2简易PLC] F2-00 Simple PLC run mode
+0x1501,0,1,41,[F2简易PLC] F2-01 Setting of multi-step 0
+0x1502,0,10,41,[F2简易PLC] F2-02 Run time of step 0
+0x1503,0,1,41,[F2简易PLC] F2-03 Setting of step 1
+0x1504,0,10,41,[F2简易PLC] F2-04 Run time of step 1
+0x1505,0,1,41,[F2简易PLC] F2-05 Setting of step 2
+0x1506,0,10,41,[F2简易PLC] F2-06 Run time of step 2
+0x1507,0,1,41,[F2简易PLC] F2-07 Setting of step 3
+0x1508,0,10,41,[F2简易PLC] F2-08 Run time of step 3
+0x1509,0,1,41,[F2简易PLC] F2-09 Setting of step 4
+0x150A,0,10,41,[F2简易PLC] F2-10 Run time of step 4
+0x150B,0,1,41,[F2简易PLC] F2-11 Setting of step 5
+0x150C,0,10,41,[F2简易PLC] F2-12 Run time of step 5
+0x150D,0,1,41,[F2简易PLC] F2-13 Setting of step 6
+0x150E,0,10,41,[F2简易PLC] F2-14 Run time of step 6
+0x150F,0,1,41,[F2简易PLC] F2-15 Setting of step 7
+0x1510,0,10,41,[F2简易PLC] F2-16 Run time of step 7
+0x1511,0,1,41,[F2简易PLC] F2-17 Setting of step 8
+0x1512,0,10,41,[F2简易PLC] F2-18 Run time of step 8
+0x1513,0,1,41,[F2简易PLC] F2-19 Setting of step 9
+0x1514,0,10,41,[F2简易PLC] F2-20 Run time of step 9
+0x1515,0,1,41,[F2简易PLC] F2-21 Setting of step 10
+0x1516,0,10,41,[F2简易PLC] F2-22 Run time of step 10
+0x1517,0,1,41,[F2简易PLC] F2-23 Setting of step 11
+0x1518,0,10,41,[F2简易PLC] F2-24 Run time of step 11
+0x1519,0,1,41,[F2简易PLC] F2-25 Setting of step 12
+0x151A,0,10,41,[F2简易PLC] F2-26 Run time of step 12
+0x151B,0,1,41,[F2简易PLC] F2-27 Setting of step 13
+0x151C,0,10,41,[F2简易PLC] F2-28 Run time of step 13
+0x151D,0,1,41,[F2简易PLC] F2-29 Setting of step 14
+0x151E,0,10,41,[F2简易PLC] F2-30 Run time of step 14
+0x151F,0,1,41,[F2简易PLC] F2-31 Setting of step 15
+0x1520,0,10,41,[F2简易PLC] F2-32 Run time of step 15
+0x1600,0,1,41,[F3摆动/定长] F3-00 Wobble frequency function setting
+0x1601,0,1,41,[F3摆动/定长] F3-01 Wobble frequency run setting
+0x1602,0,100,41,[F3摆动/定长] F3-02 Pre-wobble frequency
+0x1603,0,10,41,[F3摆动/定长] F3-03 FREQ time
+0x1604,0,10,41,[F3摆动/定长] F3-04 Wobble FREQ amplitude
+0x1605,0,10,41,[F3摆动/定长] F3-05 Hop frequency
+0x1606,0,10,41,[F3摆动/定长] F3-06 Cycle of wobble frequency
+0x1607,0,10,41,[F3摆动/定长] F3-07 Triangular wave ramp-up time
+0x1608,0,1,41,[F3摆动/定长] F3-08 Length unit
+0x1609,1000,1,41,[F3摆动/定长] F3-09 Length setting
+0x160A,100,10,41,[F3摆动/定长] F3-10 Pulse number per meter
+0x160B,0,1,41,[F3摆动/定长] F3-11 when the length
+0x160C,1000,1,41,[F3摆动/定长] F3-12 Set count value
+0x160D,1000,1,41,[F3摆动/定长] F3-13 Designated count value
+0x1700,0,1,41,[F4位置控制] F4-00 Position control mode
+0x1701,10,1,41,[F4位置控制] F4-01 Positioning complete width
+0x1702,0.2,1000,41,[F4位置控制] F4-02 Positioning complete time
+0x1703,1,1000,41,[F4位置控制] F4-03 Position loop gain
+0x1704,1,100,41,[F4位置控制] F4-04 clamping
+0x1721,0,1,41,[F4位置控制] F4-33 Position reference mode
+0x1722,1000,1,41,[F4位置控制] F4-34 electronic
+0x1723,1000,1,41,[F4位置控制] F4-35 gear ratio
+0x1724,1,1000,41,[F4位置控制] F4-36 Feed-forward gain
+0x1725,0.001,1000,41,[F4位置控制] F4-37 Feed-forward filtering time
+0x1726,800,1,41,[F4位置控制] F4-38 Position offset change rate
+0x1727,1000,1,41,[F4位置控制] F4-39 gear change
+0x1728,10,10,41,[F4位置控制] F4-40 amplitude limit
+0x1729,0,1,41,[F4位置控制] F4-41 control
+0x1A03,0,10,41,[H0通讯] H0-03 通讯超时检测(s)
+0x1A04,0,1,41,[H0通讯] H0-04 通讯响应延时(ms)
+0x1A05,0,1,41,[H0通讯] H0-05 Master/Slave option
+0x1A06,0,1,41,[H0通讯] H0-06 when this drive working as store address
+0x1A07,100,10,41,[H0通讯] H0-07 factor FREQ
+0x1B00,4,1,41,[H1 Profibus] H1-00 Local address
+0x1B01,0,1,41,[H1 Profibus] H1-01 PPO type
+0x1B02,0,1,41,[H1 Profibus] H1-02 → slave)
+0x1B03,0,1,41,[H1 Profibus] H1-03 → slave)
+0x1B04,0,1,41,[H1 Profibus] H1-04 → slave)
+0x1B05,0,1,41,[H1 Profibus] H1-05 → slave)
+0x1B06,0,1,41,[H1 Profibus] H1-06 → slave)
+0x1B07,0,1,41,[H1 Profibus] H1-07 → slave)
+0x1B08,0,1,41,[H1 Profibus] H1-08 → slave)
+0x1B09,0,1,41,[H1 Profibus] H1-09 → slave)
+0x1B0A,0,1,41,[H1 Profibus] H1-10 → slave)
+0x1B0B,0,1,41,[H1 Profibus] H1-11 → master)
+0x1B0C,0,1,41,[H1 Profibus] H1-12 → master)
+0x1B0D,0,1,41,[H1 Profibus] H1-13 → master)
+0x1B0E,0,1,41,[H1 Profibus] H1-14 → master)
+0x1B0F,0,1,41,[H1 Profibus] H1-15 → master)
+0x1B10,0,1,41,[H1 Profibus] H1-16 → master)
+0x1B11,0,1,41,[H1 Profibus] H1-17 → master)
+0x1B12,0,1,41,[H1 Profibus] H1-18 → master)
+0x1B13,0,1,41,[H1 Profibus] H1-19 → master)
+0x1B14,0,1,41,[H1 Profibus] H1-20 Operation at bus fault
+0x1D00,0,1,41,[L0键盘] L0-00 MF key setting
+0x1D01,0,1,41,[L0键盘] L0-01 Keys locked option
+0x1D02,0,1,41,[L0键盘] L0-02 Function of STOP key
+0x1D03,100,1,41,[L0键盘] L0-03 adjustment ∧/∨ keys
+0x1D04,0.03,100,41,[L0键盘] L0-04 adjustment through keys FREQ
+0x1E00,0x080F,1,41,[L1显示] L1-00 Group parameter setting status
+0x1E01,0,1,41,[L1显示] L1-01 parameter setting status
+0x1E02,3,1,41,[L1显示] L1-02 parameter setting status
+0x1E03,100,10,41,[L1显示] L1-03 Linear speed coeff
+0x1A00,0,1,41,[通讯口-勿批量写入] H0-00 通讯口选择(0本机485/1可选232)
+0x1A01,1,1,41,[通讯口-勿批量写入] H0-01 串口参数(个位波特率/十位校验/百位连接/千位掉电保存)
+0x1A02,1,1,41,[通讯口-勿批量写入] H0-02 本机站号(0~247)

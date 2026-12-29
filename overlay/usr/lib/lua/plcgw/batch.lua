@@ -5,7 +5,7 @@ local ports = require "plcgw.ports"
 
 local M = {}
 
-local MAX_ROWS = 200
+local MAX_ROWS = 800
 
 local function uci_default(key, fallback)
 	local h = io.popen("uci -q get plcgw.main." .. tostring(key) .. " 2>/dev/null")
@@ -170,7 +170,8 @@ local function read_unique_regs(fd, targets, timeout, retries)
 		local i = 1
 		while i <= #list do
 			local j = i
-			while j < #list and list[j + 1] == list[j] + 1 and (list[j] - list[i] + 1) < 125 do
+			-- GK820 FC 0x03 reads at most 12 registers per request; 12 is safe for standard Modbus too
+			while j < #list and list[j + 1] == list[j] + 1 and (list[j] - list[i] + 1) < 12 do
 				j = j + 1
 			end
 			local start, qty = list[i], j - i + 1
