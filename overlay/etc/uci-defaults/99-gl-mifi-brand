@@ -1,0 +1,5 @@
+#!/bin/sh
+# 首次启动时把主机名设为 GL-MiFi，使网页顶栏显示「GL-MiFi · PLC 调试网关」
+uci -q set system.@system[0].hostname='GL-MiFi'
+uci -q commit system
+exit 0
