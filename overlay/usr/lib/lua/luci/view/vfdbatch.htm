@@ -5,29 +5,38 @@ local port_list = ports.list()
 local d = require("plcgw.batch").defaults()
 %>
 <style>
-.vfd-wrap { max-width: 1000px; }
-.vfd-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:14px 18px; margin-bottom:14px; }
-.vfd-card h3 { margin:0 0 10px; font-size:15px; color:#2b3440; border-bottom:1px solid #e3e6ea; padding-bottom:8px; }
-.vfd-row { display:flex; align-items:center; flex-wrap:wrap; margin:7px 0; }
-.vfd-row label { width:170px; font-weight:600; color:#414b55; }
-.vfd-row input, .vfd-row select { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
-.vfd-row input.station { width:90px; font-weight:700; font-size:15px; border-color:#6ca4e8; background:#f5faff; }
-.vfd-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
-textarea#csv { width:100%; height:250px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; }
+.vfd-wrap { max-width: 1080px; }
+.vfd-card { background:#fff; border:1px solid #d8e3ef; border-radius:10px; padding:14px 18px; margin-bottom:16px; box-shadow:0 2px 10px rgba(24,48,80,.06); }
+.vfd-card h3 { margin:-14px -18px 14px; padding:11px 18px; font-size:14px; font-weight:600; color:#fff; background:linear-gradient(135deg,#1c3658,#2665a8); border:none; border-radius:9px 9px 0 0; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 16px; align-items:center; }
+.form-field { display:flex; align-items:center; gap:8px; min-width:0; }
+.form-field > label { flex:0 0 104px; font-weight:600; color:#2c3b4d; font-size:13px; }
+.form-field > input, .form-field > select { flex:1 1 120px; min-width:0; height:30px; border:1px solid #c4d2e2; border-radius:6px; padding:0 8px; font-size:13px; color:#26384d; background:#fff; }
+.form-field > input.station { flex:0 0 90px; font-weight:700; font-size:15px; border-color:#6ca4e8; background:#f5faff; }
+.form-field > input.small { flex:0 0 70px; }
+.vfd-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; margin:8px 0; }
+.vfd-row label { font-weight:600; color:#2c3b4d; font-size:13px; }
+.vfd-row input, .vfd-row select { height:30px; border:1px solid #c4d2e2; border-radius:6px; padding:0 8px; font-size:13px; background:#fff; }
+.vfd-row .hint, .form-note { color:#7a8ba0; font-size:12px; }
+.form-note { display:block; margin:4px 0 8px 112px; }
+textarea#csv { width:100%; height:250px; box-sizing:border-box; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #c4d2e2; border-radius:6px; padding:8px; background:#fff; }
 .vfd-actions { margin-top:12px; }
-.vfd-actions button { height:34px; padding:0 16px; margin-right:10px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
-.vfd-actions button.primary { background:linear-gradient(#2e83e8,#1b6ac9); border-color:#155aa8; color:#fff; }
-.vfd-actions button.danger { background:linear-gradient(#e36c5a,#c94531); border-color:#a83828; color:#fff; }
-.vfd-warn { background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; padding:10px 14px; font-size:12px; line-height:1.7; margin-bottom:14px; }
-.vfd-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; }
-.scan-btn { height:34px; padding:0 16px; margin-right:8px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #155aa8; background:linear-gradient(#2e83e8,#1b6ac9); color:#fff; }
-.scan-btn.gray { border-color:#b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
+.vfd-actions button { height:34px; padding:0 16px; margin-right:10px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #c4d2e2; background:linear-gradient(#fff,#f3f7fb); color:#33475e; }
+.vfd-actions button.primary { background:linear-gradient(#2f83db,#1f66b6); border-color:#1a5aa4; color:#fff; }
+.vfd-actions button.danger { background:linear-gradient(#ea726b,#d4514a); border-color:#c2453f; color:#fff; }
+.vfd-warn { background:#fff8e8; border:1px solid #f1d9a4; color:#7a5518; padding:10px 14px; font-size:12px; line-height:1.7; margin-bottom:14px; border-radius:8px; }
+.vfd-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; border-radius:8px; }
+.scan-btn { height:34px; padding:0 16px; margin-right:8px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #1a5aa4; background:linear-gradient(#2f83db,#1f66b6); color:#fff; }
+.scan-btn.gray { border-color:#c4d2e2; background:linear-gradient(#fff,#f3f7fb); color:#33475e; }
 .scan-btn:disabled { opacity:.55; cursor:not-allowed; }
-.scan-prog { background:#f0f7ff; border:1px solid #b9d6f5; padding:10px 14px; border-radius:3px; margin-top:10px; display:none; font-size:12px; }
+.scan-prog { background:#f0f7ff; border:1px solid #b9d6f5; padding:10px 14px; border-radius:8px; margin-top:10px; display:none; font-size:12px; }
 .scan-bar { height:10px; background:#dce6f0; border-radius:5px; overflow:hidden; margin-top:7px; }
 .scan-bar > div { height:100%; width:0; background:linear-gradient(#3c93f0,#1b6ac9); transition:width .3s; }
-.station-chip { display:inline-block; padding:5px 11px; margin:0 8px 8px 0; border:1px solid #9bd6ac; background:#e3f5e8; color:#1f6e34; border-radius:3px; font-weight:600; font-size:12px; cursor:pointer; }
+.station-chip { display:inline-block; padding:5px 11px; margin:0 8px 8px 0; border:1px solid #9bd6ac; background:#e3f5e8; color:#1f6e34; border-radius:6px; font-weight:600; font-size:12px; cursor:pointer; }
 .station-chip.active { border-color:#1b6ac9; background:#d8ebff; color:#124e94; }
+table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; border:1px solid #dfe7f0; border-radius:8px; overflow:hidden; }
+table.vfd-tbl th, table.vfd-tbl td { border:1px solid #e3ebf3; padding:7px 10px; text-align:left; }
+table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
 </style>
 <div class="vfd-wrap">
   <h2><%:变频器批量参数下载（单台）%></h2>
@@ -37,42 +46,41 @@ textarea#csv { width:100%; height:250px; font-family:Consolas,Monaco,monospace; 
   <form method="post" action="<%=luci.dispatcher.build_url('admin/plc/vfdbatch/run')%>">
     <div class="vfd-card">
       <h3><%:目标变频器与串口设置%></h3>
-      <div class="vfd-row"><label for="station"><%:目标变频器站号%></label>
-        <input id="station" name="station" class="station" type="number" min="1" max="247" value="<%=d.station%>">
-        <span class="hint"><%:1~247；本页所有参数只发往这「一台」变频器，CSV 中不再写站号%></span></div>
-      <div class="vfd-row"><label for="device"><%:串口设备%></label>
-        <select id="device" name="device" style="width:260px">
-          <option value="auto" <%=d.device == 'auto' and 'selected' or ''%>><%:自动选择外接串口（推荐）%></option>
-          <% local seen = {}
-             for _, p in ipairs(port_list) do
-               if not seen[p.name] then seen[p.name] = true %>
-          <option value="<%=p.name%>" <%=d.device == p.name and 'selected' or ''%>><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
-          <% end end
-             if d.device ~= 'auto' and d.device ~= '' and not seen[d.device] then %>
-          <option value="<%=d.device%>" selected><%=d.device%></option>
-          <% end %>
-        </select>
-        <span class="hint"><%:自动跳过内置 4G 模块占用的端口；也可手动选实际外接端口%></span></div>
-      <div class="vfd-row"><label for="baud"><%:波特率%></label>
-        <select id="baud" name="baud">
-          <% for _, b in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
-          <option value="<%=b%>" <%=d.baud == b and 'selected' or ''%>><%=b%></option><% end %>
-        </select>
-        <span class="hint"><%:须与目标变频器一致%></span></div>
-      <div class="vfd-row"><label for="parity"><%:校验位%></label>
-        <select id="parity" name="parity">
-          <option value="NONE" <%=d.parity == 'NONE' and 'selected' or ''%>><%:无校验%></option>
-          <option value="EVEN" <%=d.parity == 'EVEN' and 'selected' or ''%>><%:偶校验%></option>
-          <option value="ODD"  <%=d.parity == 'ODD'  and 'selected' or ''%>><%:奇校验%></option>
-        </select>
-        <span class="hint"><%:数据位 8、停止位 1；变频器常为 8E1 或 8N1%></span>
-        <input type="hidden" name="databits" value="8">
-        <input type="hidden" name="stopbits" value="1"></div>
-      <div class="vfd-row"><label for="timeout"><%:响应超时（毫秒）%></label>
-        <input id="timeout" name="timeout" value="1000" style="width:90px">
-        <span class="hint"><%:重试%></span>
-        <input id="retries" name="retries" value="2" style="width:60px">
-        <span class="hint"><%:次；参数项较多可适当调大超时%></span></div>
+      <div class="form-grid">
+        <div class="form-field"><label for="station"><%:目标变频器站号%></label>
+          <input id="station" name="station" class="station" type="number" min="1" max="247" value="<%=d.station%>"></div>
+        <div class="form-field"><label for="device"><%:串口设备%></label>
+          <select id="device" name="device">
+            <option value="auto" <%=d.device == 'auto' and 'selected' or ''%>><%:自动选择外接串口（推荐）%></option>
+            <% local seen = {}
+               for _, p in ipairs(port_list) do
+                 if not seen[p.name] then seen[p.name] = true %>
+            <option value="<%=p.name%>" <%=d.device == p.name and 'selected' or ''%>><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
+            <% end end
+               if d.device ~= 'auto' and d.device ~= '' and not seen[d.device] then %>
+            <option value="<%=d.device%>" selected><%=d.device%></option>
+            <% end %>
+          </select></div>
+        <div class="form-field"><label for="baud"><%:波特率%></label>
+          <select id="baud" name="baud">
+            <% for _, b in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
+            <option value="<%=b%>" <%=d.baud == b and 'selected' or ''%>><%=b%></option><% end %>
+          </select></div>
+        <div class="form-field"><label for="parity"><%:校验位%></label>
+          <select id="parity" name="parity">
+            <option value="NONE" <%=d.parity == 'NONE' and 'selected' or ''%>><%:无校验%></option>
+            <option value="EVEN" <%=d.parity == 'EVEN' and 'selected' or ''%>><%:偶校验%></option>
+            <option value="ODD"  <%=d.parity == 'ODD'  and 'selected' or ''%>><%:奇校验%></option>
+          </select></div>
+        <div class="form-field"><label for="timeout"><%:响应超时(ms)%></label>
+          <input id="timeout" name="timeout" class="small" value="1000">
+          <span class="hint"><%:重试%></span>
+          <input id="retries" name="retries" class="small" value="2">
+          <span class="hint"><%:次%></span></div>
+      </div>
+      <span class="form-note"><%:站号 1~247，本页所有参数只发往这一台变频器，CSV 中不再写站号；串口自动跳过内置 4G 端口；数据位 8、停止位 1，参数项较多可适当调大超时。%></span>
+      <input type="hidden" name="databits" value="8">
+      <input type="hidden" name="stopbits" value="1">
     </div>
     <div class="vfd-card">
       <h3><%:自动扫描站号与串口参数（只读）%></h3>

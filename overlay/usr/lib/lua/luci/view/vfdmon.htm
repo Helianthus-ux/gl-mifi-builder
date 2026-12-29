@@ -25,34 +25,40 @@ for i = 1, 2 do
 end
 %>
 <style>
-.vfd-wrap { max-width: 1060px; }
-.vfd-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:0 0 14px; margin-bottom:14px; }
-.vfd-card h3 { margin:0; padding:10px 16px; font-size:14px; color:#36414c; background:#f1f3f5; border-bottom:1px solid #d8dde2; }
-.vfd-pad { padding:12px 16px; }
-.vfd-status { display:inline-block; padding:3px 10px; border-radius:3px; font-size:12px; font-weight:600; margin-right:10px; }
+.vfd-wrap { max-width: 1100px; }
+.vfd-card { background:#fff; border:1px solid #d8e3ef; border-radius:10px; padding:0 0 16px; margin-bottom:16px; box-shadow:0 2px 10px rgba(24,48,80,.06); overflow:hidden; }
+.vfd-card h3 { margin:0; padding:11px 18px; font-size:14px; font-weight:600; color:#fff; background:linear-gradient(135deg,#1c3658,#2665a8); border:none; }
+.vfd-pad { padding:14px 18px; }
+.vfd-status { display:inline-block; padding:3px 10px; border-radius:4px; font-size:12px; font-weight:600; margin-right:10px; }
 .on { background:#e3f5e8; border:1px solid #9bd6ac; color:#1f6e34; }
 .off { background:#f0f1f3; border:1px solid #cfd4da; color:#66707a; }
 .vfd-err { margin-top:8px; padding:8px 12px; background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; font-size:12px; display:none; }
 #chartbox { position:relative; }
-#chart { width:100%; height:280px; display:block; background:#fcfdfe; border:1px solid #e3e6ea; }
-#tip { position:absolute; pointer-events:none; display:none; background:rgba(35,42,50,.92); color:#fff; padding:6px 10px; border-radius:3px; font-size:12px; line-height:1.6; white-space:nowrap; z-index:5; }
-.legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:12px; color:#414b55; }
+#chart { width:100%; height:280px; display:block; background:#fbfdff; border:1px solid #e0e9f3; border-radius:6px; }
+#tip { position:absolute; pointer-events:none; display:none; background:rgba(20,36,59,.94); color:#fff; padding:6px 10px; border-radius:4px; font-size:12px; line-height:1.6; white-space:nowrap; z-index:5; }
+.legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:12px; color:#4a5b70; }
 .legend span { cursor:pointer; }
 .sw { display:inline-block; width:12px; height:3px; vertical-align:middle; margin-right:5px; }
-table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; }
-table.vfd-tbl th, table.vfd-tbl td { border:1px solid #dde1e5; padding:6px 9px; text-align:left; }
-table.vfd-tbl th { background:#f1f3f5; color:#36414c; }
-table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
-.vfd-row { display:flex; align-items:center; flex-wrap:wrap; margin:7px 0; }
-.vfd-row label { width:165px; font-weight:600; color:#414b55; }
-.vfd-row input, .vfd-row select { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
-.vfd-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
-.chan-card { border:1px solid #d8dde2; border-radius:3px; margin:10px 0; background:#fafbfc; }
-.chan-head { padding:8px 12px; background:#eef1f4; border-bottom:1px solid #d8dde2; font-size:13px; font-weight:600; color:#36414c; }
-.chan-body { padding:10px 12px; }
-.chan-body textarea { display:block; width:100%; height:105px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; font-family:Consolas,Monaco,monospace; font-size:12px; line-height:1.5; }
-.vfd-save { height:33px; padding:0 20px; margin-top:10px; background:linear-gradient(#2e83e8,#1b6ac9); border:1px solid #155aa8; color:#fff; border-radius:2px; font-size:13px; font-weight:600; }
-.vfd-note { margin:0; padding:10px 14px; background:#fff8e6; border:1px solid #f0dca8; border-radius:3px; color:#7a5b16; font-size:12px; line-height:1.7; }
+table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; border:1px solid #dfe7f0; border-radius:8px; overflow:hidden; }
+table.vfd-tbl th, table.vfd-tbl td { border:1px solid #e3ebf3; padding:7px 10px; text-align:left; }
+table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
+table.vfd-tbl tr:nth-child(even) td { background:#fafcff; }
+/* 字段网格：每组 label+控件 作为一个整体换行，避免错位 */
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px 16px; align-items:center; }
+.form-field { display:flex; align-items:center; gap:8px; min-width:0; }
+.form-field > label { flex:0 0 92px; font-weight:600; color:#2c3b4d; font-size:13px; }
+.form-field > input, .form-field > select { flex:1 1 120px; min-width:0; height:30px; border:1px solid #c4d2e2; border-radius:6px; padding:0 8px; font-size:13px; color:#26384d; background:#fff; }
+.form-field > input[type="checkbox"] { flex:0 0 auto; }
+.vfd-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; margin:8px 0; }
+.vfd-row label { font-weight:600; color:#2c3b4d; font-size:13px; }
+.vfd-row input[type="file"], .vfd-row select { height:30px; border:1px solid #c4d2e2; border-radius:6px; padding:0 8px; font-size:13px; background:#fff; }
+.vfd-row .hint, .form-note { color:#7a8ba0; font-size:12px; }
+.chan-card { border:1px solid #d8e3ef; border-radius:8px; margin:12px 0; background:#f8fbff; overflow:hidden; }
+.chan-head { padding:9px 14px; background:#eaf2fb; border-bottom:1px solid #d8e3ef; font-size:13px; font-weight:600; color:#163a63; }
+.chan-body { padding:12px 14px; }
+.chan-body textarea { display:block; width:100%; height:115px; border:1px solid #c4d2e2; border-radius:6px; padding:8px; font-family:Consolas,Monaco,monospace; font-size:12px; line-height:1.5; background:#fff; box-sizing:border-box; }
+.vfd-save { height:34px; padding:0 22px; margin-top:12px; background:linear-gradient(#2f83db,#1f66b6); border:1px solid #1a5aa4; color:#fff; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; }
+.vfd-note { margin:0; padding:10px 14px; background:#fff8e6; border:1px solid #f0dca8; border-radius:8px; color:#7a5b16; font-size:12px; line-height:1.7; }
 </style>
 <div class="vfd-wrap">
   <h2>变频器多路信息采集与变化曲线</h2>
@@ -88,12 +94,14 @@ table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
         <div class="vfd-row"><label for="enable">启用采集</label>
           <input id="enable" name="enable" type="checkbox" value="1" <%=cfg('enabled','0') == '1' and 'checked' or ''%>>
           <span class="hint">启动时会暂停「PLC 串口网关」透明透传以独占串口，停止后自动恢复；各通道按顺序轮询</span></div>
-        <div class="vfd-row"><label for="interval">全局采集周期（秒）</label>
-          <input id="interval" name="interval" type="text" value="<%=cfg('interval','5')%>" style="width:80px">
-          <span class="hint">保留点数</span>
-          <input id="max_points" name="max_points" type="text" value="<%=cfg('max_points','300')%>" style="width:80px">
-          <span class="hint">响应超时(ms)</span>
-          <input id="timeout" name="timeout" type="text" value="<%=cfg('timeout','1000')%>" style="width:80px"></div>
+        <div class="form-grid">
+          <div class="form-field"><label for="interval">采集周期(秒)</label>
+            <input id="interval" name="interval" type="text" value="<%=cfg('interval','5')%>"></div>
+          <div class="form-field"><label for="max_points">保留点数</label>
+            <input id="max_points" name="max_points" type="text" value="<%=cfg('max_points','300')%>"></div>
+          <div class="form-field"><label for="timeout">响应超时(ms)</label>
+            <input id="timeout" name="timeout" type="text" value="<%=cfg('timeout','1000')%>"></div>
+        </div>
         <% for _, c in ipairs(channels) do %>
         <div class="chan-card">
           <div class="chan-head">
@@ -101,42 +109,44 @@ table.vfd-tbl tr:nth-child(even) td { background:#fbfcfd; }
               <input type="checkbox" name="<%=c.id%>_enable" value="1" <%=c.enabled and 'checked' or ''%>>
               <%=c.name%>（<%=c.id%>）
             </label>
-            <span style="font-weight:400;color:#88929c;font-size:12px;margin-left:10px">串口 <%=c.device%> · <%=c.baud%> <%=c.parity%></span>
+            <span style="font-weight:400;color:#6b7f97;font-size:12px;margin-left:10px">串口 <%=c.device%> · <%=c.baud%> <%=c.parity%></span>
           </div>
           <div class="chan-body">
-            <div class="vfd-row"><label>通道名称</label>
-              <input name="<%=c.id%>_name" type="text" value="<%=c.name%>" style="width:160px">
-              <span class="hint">串口设备</span>
-              <select name="<%=c.id%>_device" style="width:190px">
-                <% if c.idx == 1 then %>
-                <option value="auto" <%=c.device == 'auto' and 'selected' or ''%>>自动选择外接串口（推荐）</option>
-                <% end %>
-                <option value="" <%=c.device == '' and 'selected' or ''%>>未指定</option>
-                <% local seen = {}
-                   for _, p in ipairs(port_list) do
-                     if not seen[p.name] then seen[p.name] = true %>
-                <option value="<%=p.name%>" <%=c.device == p.name and 'selected' or ''%>><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
-                <% end end
-                   if c.device ~= '' and c.device ~= 'auto' and not seen[c.device] then %>
-                <option value="<%=c.device%>" selected><%=c.device%></option>
-                <% end %>
-              </select>
-              <span class="hint">波特率 / 校验位</span>
-              <select name="<%=c.id%>_baud">
-                <% local b = c.baud
-                   for _, v in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
-                <option value="<%=v%>" <%=b == v and 'selected' or ''%>><%=v%></option><% end %>
-              </select>
-              <select name="<%=c.id%>_parity" style="margin-left:6px">
-                <% local p = c.parity %>
-                <option value="NONE" <%=p == 'NONE' and 'selected' or ''%>>无校验</option>
-                <option value="EVEN" <%=p == 'EVEN' and 'selected' or ''%>>偶校验</option>
-                <option value="ODD"  <%=p == 'ODD'  and 'selected' or ''%>>奇校验</option>
-              </select>
-              <span class="hint">8 数据位 / 1 停止位</span></div>
-            <div class="vfd-row"><label>采集项 CSV</label>
+            <div class="form-grid">
+              <div class="form-field"><label>通道名称</label>
+                <input name="<%=c.id%>_name" type="text" value="<%=c.name%>"></div>
+              <div class="form-field"><label>串口设备</label>
+                <select name="<%=c.id%>_device">
+                  <% if c.idx == 1 then %>
+                  <option value="auto" <%=c.device == 'auto' and 'selected' or ''%>>自动选择外接串口（推荐）</option>
+                  <% end %>
+                  <option value="" <%=c.device == '' and 'selected' or ''%>>未指定</option>
+                  <% local seen = {}
+                     for _, p in ipairs(port_list) do
+                       if not seen[p.name] then seen[p.name] = true %>
+                  <option value="<%=p.name%>" <%=c.device == p.name and 'selected' or ''%>><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
+                  <% end end
+                     if c.device ~= '' and c.device ~= 'auto' and not seen[c.device] then %>
+                  <option value="<%=c.device%>" selected><%=c.device%></option>
+                  <% end %>
+                </select></div>
+              <div class="form-field"><label>波特率</label>
+                <select name="<%=c.id%>_baud">
+                  <% local b = c.baud
+                     for _, v in ipairs({'1200','2400','4800','9600','19200','38400','57600','115200'}) do %>
+                  <option value="<%=v%>" <%=b == v and 'selected' or ''%>><%=v%></option><% end %>
+                </select></div>
+              <div class="form-field"><label>校验位</label>
+                <select name="<%=c.id%>_parity">
+                  <% local p = c.parity %>
+                  <option value="NONE" <%=p == 'NONE' and 'selected' or ''%>>无校验</option>
+                  <option value="EVEN" <%=p == 'EVEN' and 'selected' or ''%>>偶校验</option>
+                  <option value="ODD"  <%=p == 'ODD'  and 'selected' or ''%>>奇校验</option>
+                </select></div>
+            </div>
+            <div class="vfd-row" style="margin-top:10px"><label>采集项 CSV</label>
               <input class="csvpick" type="file" accept=".csv,.txt" data-target="<%=c.id%>_items">
-              <span class="hint">导入到下方文本框；可填多个不同站号</span></div>
+              <span class="hint">导入到下方文本框；可填多个不同站号；数据位 8 / 停止位 1</span></div>
             <textarea id="<%=c.id%>_items" name="<%=c.id%>_items" spellcheck="false"><%=c.text:gsub("&", "&amp;"):gsub("<", "&lt;")%></textarea>
           </div>
         </div>

@@ -4,25 +4,29 @@ local ports = require "plcgw.ports"
 local port_list = ports.list()
 %>
 <style>
-.scan-wrap { max-width: 980px; }
-.scan-card { background:#fff; border:1px solid #cfd4da; border-radius:3px; padding:14px 18px; margin-bottom:14px; }
-.scan-card h3 { margin:0 0 10px; font-size:15px; color:#2b3440; border-bottom:1px solid #e3e6ea; padding-bottom:8px; }
-.scan-row { display:flex; align-items:center; flex-wrap:wrap; margin:7px 0; }
-.scan-row label { width:165px; font-weight:600; color:#414b55; }
-.scan-row select, .scan-row input { height:30px; border:1px solid #b9c1c9; border-radius:2px; padding:0 8px; font-size:13px; }
-.scan-row .hint { margin-left:10px; color:#88929c; font-size:12px; }
-.scan-btn { height:34px; padding:0 18px; margin-right:8px; border-radius:2px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #155aa8; background:linear-gradient(#2e83e8,#1b6ac9); color:#fff; }
-.scan-btn.gray { border-color:#b9c1c9; background:linear-gradient(#fff,#f0f2f4); color:#38434e; }
+.scan-wrap { max-width: 1080px; }
+.scan-card { background:#fff; border:1px solid #d8e3ef; border-radius:10px; padding:14px 18px; margin-bottom:16px; box-shadow:0 2px 10px rgba(24,48,80,.06); }
+.scan-card h3 { margin:-14px -18px 14px; padding:11px 18px; font-size:14px; font-weight:600; color:#fff; background:linear-gradient(135deg,#1c3658,#2665a8); border-radius:9px 9px 0 0; }
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px 16px; align-items:center; }
+.form-field { display:flex; align-items:center; gap:8px; min-width:0; }
+.form-field > label { flex:0 0 104px; font-weight:600; color:#2c3b4d; font-size:13px; }
+.form-field > input, .form-field > select { flex:1 1 120px; min-width:0; height:30px; border:1px solid #c4d2e2; border-radius:6px; padding:0 8px; font-size:13px; color:#26384d; background:#fff; }
+.scan-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; margin:8px 0; }
+.scan-row label { font-weight:600; color:#2c3b4d; font-size:13px; }
+.scan-row .hint, .form-note { color:#7a8ba0; font-size:12px; }
+.form-note { display:block; margin:4px 0 8px 112px; }
+.scan-btn { height:34px; padding:0 18px; margin-right:8px; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #1a5aa4; background:linear-gradient(#2f83db,#1f66b6); color:#fff; }
+.scan-btn.gray { border-color:#c4d2e2; background:linear-gradient(#fff,#f3f7fb); color:#33475e; }
 .scan-btn:disabled { opacity:.55; cursor:not-allowed; }
-.scan-note { background:#fff8e6; border:1px solid #f0dca8; color:#7a5b16; padding:10px 14px; font-size:12px; line-height:1.7; border-radius:3px; margin-bottom:14px; }
-.scan-prog { background:#f0f7ff; border:1px solid #b9d6f5; padding:12px 14px; border-radius:3px; margin-bottom:14px; display:none; }
+.scan-note { background:#fff8e8; border:1px solid #f1d9a4; color:#7a5518; padding:10px 14px; font-size:12px; line-height:1.7; border-radius:8px; margin-bottom:14px; }
+.scan-prog { background:#f0f7ff; border:1px solid #b9d6f5; padding:12px 14px; border-radius:8px; margin-bottom:14px; display:none; }
 .bar { height:12px; background:#dce6f0; border-radius:6px; overflow:hidden; margin-top:8px; }
 .bar > div { height:100%; width:0; background:linear-gradient(#3c93f0,#1b6ac9); transition:width .3s; }
-table.scan-tbl { width:100%; border-collapse:collapse; font-size:13px; }
-table.scan-tbl th, table.scan-tbl td { border:1px solid #dde1e5; padding:6px 9px; text-align:left; }
-table.scan-tbl th { background:#f1f3f5; color:#36414c; }
-.param-chip { display:inline-block; padding:5px 10px; margin:0 8px 8px 0; border:1px solid #9bd6ac; background:#e3f5e8; color:#1f6e34; border-radius:3px; font-weight:600; font-size:13px; }
-textarea.recipe { width:100%; height:120px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #b9c1c9; border-radius:2px; padding:8px; }
+table.scan-tbl { width:100%; border-collapse:collapse; font-size:13px; border:1px solid #dfe7f0; border-radius:8px; overflow:hidden; }
+table.scan-tbl th, table.scan-tbl td { border:1px solid #e3ebf3; padding:7px 10px; text-align:left; }
+table.scan-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
+.param-chip { display:inline-block; padding:5px 10px; margin:0 8px 8px 0; border:1px solid #9bd6ac; background:#e3f5e8; color:#1f6e34; border-radius:6px; font-weight:600; font-size:13px; }
+textarea.recipe { width:100%; box-sizing:border-box; height:120px; font-family:Consolas,Monaco,monospace; font-size:12px; border:1px solid #c4d2e2; border-radius:6px; padding:8px; background:#fff; }
 </style>
 <div class="scan-wrap">
   <h2><%:RS485 自动扫描%></h2>
@@ -31,18 +35,19 @@ textarea.recipe { width:100%; height:120px; font-family:Consolas,Monaco,monospac
   </div>
   <div class="scan-card">
     <h3><%:扫描设置%></h3>
-    <div class="scan-row"><label for="device"><%:串口设备%></label>
-      <select id="device" name="device" style="width:260px">
-        <option value="auto"><%:自动选择外接串口（推荐）%></option>
-        <% for _, p in ipairs(port_list) do %>
-        <option value="<%=p.name%>"><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
-        <% end %>
-      </select>
-      <span class="hint"><%:USB 转 RS485 线接 GL-MiFi 的 USB 口%></span></div>
-    <div class="scan-row"><label for="probe_reg"><%:探测寄存器%></label>
-      <input id="probe_reg" name="probe_reg" value="0x0000" style="width:110px">
-      <span class="hint"><%:一般保持 0x0000；有正常响应或「非法寄存器地址」异常即判定设备在线%></span></div>
-    <div class="scan-row"><label></label>
+    <div class="form-grid">
+      <div class="form-field"><label for="device"><%:串口设备%></label>
+        <select id="device" name="device">
+          <option value="auto"><%:自动选择外接串口（推荐）%></option>
+          <% for _, p in ipairs(port_list) do %>
+          <option value="<%=p.name%>"><%=p.name%> <%=p.modem and '（内置4G模块，勿选）' or '（外接串口）'%></option>
+          <% end %>
+        </select></div>
+      <div class="form-field"><label for="probe_reg"><%:探测寄存器%></label>
+        <input id="probe_reg" name="probe_reg" value="0x0000"></div>
+    </div>
+    <span class="form-note"><%:USB 转 RS485 线接 GL-MiFi 的 USB 口；探测寄存器一般保持 0x0000，有正常响应或「非法寄存器地址」异常即判定设备在线。%></span>
+    <div class="scan-row">
       <button id="btn_start" class="scan-btn"><%:开始自动扫描%></button>
       <button id="btn_stop" class="scan-btn gray" disabled><%:停止扫描%></button>
       <span class="hint" id="msg"></span></div>
