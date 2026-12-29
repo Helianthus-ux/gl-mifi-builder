@@ -138,16 +138,16 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
   </div>
 
   <% if res.mode == 'compare' then %>
-  <form id="select_form" method="post" action="<%=url('admin/plc/vfdbatch/run')%>" onsubmit="return check_submit()">
+  <form id="select_form" method="post" action="<%=luci.dispatcher.build_url('admin/plc/vfdbatch/run')%>" onsubmit="return check_submit()">
     <%=hidden_fields(res, 'selective')%>
     <input type="hidden" name="sel_list" id="sel_list" value="">
   </form>
   <% else %>
-  <form id="recheck_form" method="post" action="<%=url('admin/plc/vfdbatch/run')%>">
+  <form id="recheck_form" method="post" action="<%=luci.dispatcher.build_url('admin/plc/vfdbatch/run')%>">
     <%=hidden_fields(res, 'compare')%>
   </form>
   <% end %>
-  <a class="vfd-back gray" href="<%=url('admin/plc/vfdbatch')%>"><%:返回修改配方%></a>
+  <a class="vfd-back gray" href="<%=luci.dispatcher.build_url('admin/plc/vfdbatch')%>"><%:返回修改配方%></a>
   <% if res.mode ~= 'compare' and not res.fatal and not res.csv_empty then %>
   <button type="button" class="vfd-back" onclick="document.getElementById('recheck_form').submit()"><%:重新读取并对比%></button>
   <% end %>
