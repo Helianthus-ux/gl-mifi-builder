@@ -44,6 +44,7 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
 .vfd-err { background:#fff4e5; border:1px solid #f0c88a; color:#7a4d12; padding:10px 14px; font-size:13px; margin-bottom:10px; border-radius:8px; }
 .vfd-bar { background:#f0f7ff; border:1px solid #b9d6f5; padding:10px 14px; border-radius:8px; margin-bottom:12px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .vfd-bar .hint { color:#64748b; font-size:12px; margin-left:4px; }
+select.vfd-opt { max-width:250px; height:28px; border:1px solid #9fc0e4; border-radius:5px; padding:0 6px; font-size:12px; color:#1a3a5c; background:#fff; }
 </style>
 <div class="vfd-wrap">
   <h2><%=esc(mode_title[res.mode] or '执行结果')%></h2>
@@ -80,6 +81,7 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
         <button type="button" class="vfd-back gray" id="btn_none"><%:取消全选%></button>
         <button type="button" class="vfd-back danger" id="btn_write" disabled onclick="document.getElementById('select_form').submit()"><%:写入已勾选参数%></button>
         <span class="hint" id="sel_info"><%:默认仅勾选「不同」项；「读取失败」项可手动勾选后强制写入%></span>
+        <span class="hint" id="opt_note" style="display:none;color:#b5651d;width:100%"></span>
       </div>
     <% end %>
 
@@ -108,11 +110,21 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
         <td><%=esc(r.station or '-')%></td>
         <td><%=r.address and string.format('0x%04X', r.address) or '-'%></td>
         <td><%=esc(r.name ~= '' and r.name or '-')%></td>
-        <td><%=r.value and batch.fmt_val(r.value) or '-'%></td>
+        <td>
+          <% if r.options and r.regval then %>
+          <select class="vfd-opt" data-line="<%=r.line%>">
+            <% for _, o in ipairs(r.options) do %>
+            <option value="<%=o.val%>" <%=o.val == r.regval and 'selected' or ''%>><%=esc(o.label)%></option>
+            <% end %>
+          </select>
+          <% else %>
+          <%=r.value and batch.fmt_val(r.value) or '-'%>
+          <% end %>
+        </td>
         <td><%=r.cur_value and batch.fmt_val(r.cur_value) or '-'%></td>
         <td><%=r.regval and string.format('0x%04X', r.regval) or '-'%></td>
         <td><%=r.cur_regval and string.format('0x%04X', r.cur_regval) or '-'%></td>
-        <td class="<%=r.status == 'same' and 'vfd-ok' or (r.status == 'diff' and 'vfd-diff' or 'vfd-fail')%>"><%=esc(r.msg)%></td>
+        <td class="<%=r.status == 'same' and 'vfd-ok' or (r.status == 'diff' and 'vfd-diff' or 'vfd-fail')%> vfd-res"><%=esc(r.msg)%></td>
       </tr>
       <% end %>
       <% else %>
@@ -188,6 +200,48 @@ table.vfd-tbl tr.row-error td { background:#fff1f0; }
     if (n === 0) return false;
     return confirm('确认将选中的 ' + n + ' 项参数写入变频器？请先确保电机安全停机并核对寄存器地址。');
   };
+
+  // 有可选参数的参数行：改选下拉后同步隐藏表单里的 CSV（select_form 与 recheck_form）
+  function updateCsvValue(lineNo, newVal){
+    var areas = document.querySelectorAll('textarea[name="csv"]');
+    for (var k = 0; k < areas.length; k++){
+      var lines = areas[k].value.split(/\r?\n/);
+      var idx = lineNo - 1;
+      if (idx < 0 || idx >= lines.length) continue;
+      var cols = lines[idx].split(',').map(function(x){ return x.trim(); });
+      if (cols.length < 2) continue;
+      cols[1] = String(newVal);
+      lines[idx] = cols.join(',');
+      areas[k].value = lines.join('\n');
+    }
+  }
+  var optSels = document.querySelectorAll('select.vfd-opt');
+  for (var oi = 0; oi < optSels.length; oi++){
+    optSels[oi].onchange = function(){
+      var ln = parseInt(this.getAttribute('data-line'), 10);
+      updateCsvValue(ln, this.value);
+      var cb = document.querySelector('.vfd-sel[value="' + ln + '"]');
+      var note = document.getElementById('opt_note');
+      if (cb){
+        cb.checked = true;
+        var tr = cb.parentNode.parentNode;
+        if (tr && tr.className.indexOf('row-diff') < 0) tr.className = 'row-diff';
+        var res = tr && tr.querySelector('.vfd-res');
+        if (res){
+          res.className = 'vfd-diff vfd-res';
+          res.textContent = '已改选设定值，待写入或重新对比';
+        }
+        sync();
+        if (note){
+          note.style.display = '';
+          note.textContent = '已修改第 ' + ln + ' 行设定值并自动勾选：点「写入已勾选参数」按新值写入，或点「重新读取并对比」刷新差异';
+        }
+      } else if (note){
+        note.style.display = '';
+        note.textContent = '已修改第 ' + ln + ' 行设定值（该行原为一致）；请点「重新读取并对比」，出现差异后按需勾选写入';
+      }
+    };
+  }
   sync();
 })();
 </script>

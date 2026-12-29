@@ -2,6 +2,7 @@
 -- Modes: dry (station probe), compare (read + diff vs CSV), write / selective (write rows)
 local mb = require "plcgw.modbus"
 local ports = require "plcgw.ports"
+local optmod = require "plcgw.options"
 
 local M = {}
 
@@ -32,7 +33,8 @@ local function fmt_val(v)
 end
 M.fmt_val = fmt_val
 
--- Single-VFD CSV columns: address,value,scale(optional),func(optional 06|10|41),name(optional)
+-- Single-VFD CSV columns: address,value,scale(optional),func(optional 06|10|41),name(optional),options(optional)
+-- options: "0=面板|1=端子|..." or "@DI_FUNC" built-in Chinese option table; drives the web dropdown menu.
 -- func=41: write single register AND save to non-volatile storage (GTAKE GK820 etc.)
 -- Every row belongs to the one station entered on the page (target_station).
 -- A legacy CSV with a leading "station" header is accepted only when all rows share
@@ -70,8 +72,10 @@ function M.parse_csv(text, target_station)
 				local value = parse_num(cols[2 + off])
 				local scale = parse_num(cols[3 + off]) or 1
 				local func = (cols[4 + off] and tonumber(cols[4 + off], 16)) or 0x06
+				local options = optmod.parse(cols[6 + off])
 				local row = { line = lineno, station = station, address = address,
-					value = value, scale = scale, func = func, name = cols[5 + off] or "" }
+					value = value, scale = scale, func = func, name = cols[5 + off] or "",
+					options = options }
 				if legacy then
 					local st = parse_num(cols[1])
 					legacy_stations[st or tostring(cols[1])] = true
@@ -86,6 +90,16 @@ function M.parse_csv(text, target_station)
 					local rv = math.floor(value * scale + 0.5)
 					if rv < 0 or rv > 65535 then
 						row.err = "换算后寄存器值超出 0~65535"
+					elseif options then
+						local allowed = false
+						for _, o in ipairs(options) do
+							if o.val == rv then allowed = true break end
+						end
+						if allowed then
+							row.regval = rv
+						else
+							row.err = "设定值不在可选参数范围内，请通过网页下拉菜单选择"
+						end
 					else
 						row.regval = rv
 					end

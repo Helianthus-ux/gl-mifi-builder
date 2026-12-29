@@ -3,6 +3,8 @@
 local ports = require "plcgw.ports"
 local port_list = ports.list()
 local d = require("plcgw.batch").defaults()
+local optmod = require "plcgw.options"
+local DICTS_JSON = optmod.dicts_json()
 %>
 <style>
 .vfd-wrap { max-width: 1080px; }
@@ -37,6 +39,19 @@ textarea#csv { width:100%; height:250px; box-sizing:border-box; font-family:Cons
 table.vfd-tbl { width:100%; border-collapse:collapse; font-size:13px; border:1px solid #dfe7f0; border-radius:8px; overflow:hidden; }
 table.vfd-tbl th, table.vfd-tbl td { border:1px solid #e3ebf3; padding:7px 10px; text-align:left; }
 table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
+.opt-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin-bottom:10px; }
+.opt-bar input#opt_search { flex:1 1 240px; min-width:180px; height:30px; border:1px solid #c4d2e2; border-radius:6px; padding:0 10px; font-size:13px; }
+.opt-bar .opt-count { color:#1b6ac9; font-size:12px; font-weight:600; }
+.opt-list { max-height:390px; overflow:auto; border:1px solid #e3ebf3; border-radius:8px; background:#fbfdff; }
+.opt-item { display:grid; grid-template-columns:1fr 320px; gap:10px; align-items:center; padding:7px 12px; border-bottom:1px solid #edf2f8; }
+.opt-item:last-child { border-bottom:none; }
+.opt-item:hover { background:#f2f8ff; }
+.opt-name { font-size:13px; color:#26384d; line-height:1.45; }
+.opt-name .opt-id { display:inline-block; min-width:52px; font-weight:700; color:#1d436c; }
+.opt-item select { width:100%; max-width:320px; height:30px; border:1px solid #9fc0e4; border-radius:6px; padding:0 8px; font-size:13px; color:#1a3a5c; background:#fff; }
+.opt-empty { padding:14px; color:#7a8ba0; font-size:13px; text-align:center; }
+.opt-msg { color:#237a3b; font-size:12px; font-weight:600; }
+@media (max-width:760px){ .opt-item { grid-template-columns:1fr; gap:4px; } }
 </style>
 <div class="vfd-wrap">
   <h2><%:变频器批量参数下载（单台）%></h2>
@@ -107,6 +122,10 @@ table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
       <div class="vfd-row"><label for="csvfile"><%:导入 CSV 文件%></label>
         <input id="csvfile" type="file" accept=".csv,.txt">
         <span class="hint"><%:选择本地文件后自动填入下方文本框，无需命令行%></span></div>
+      <div class="vfd-row"><label><%:内置 GK820 配方%></label>
+        <button type="button" id="btn_recipe_common" class="scan-btn gray"><%:载入常用配方（11 项）%></button>
+        <button type="button" id="btn_recipe_full" class="scan-btn gray"><%:载入全参数配方（484 项）%></button>
+        <span class="hint" id="recipe_msg"><%:一键载入固件内置的中文配方，带下拉选项的参数会自动生成选择菜单%></span></div>
       <textarea id="csv" name="csv" placeholder="address,value,scale,func,name&#10;0x0001,50.00,100,41,运行频率&#10;0x0002,20.00,100,41,加速时间"><%:
 # 寄存器地址,数值,倍率,功能码(06/10/41),参数名(可选)
 # 寄存器值 = 数值 × 倍率；# 开头为注释；只填写目标站号这一台变频器的参数
@@ -116,6 +135,15 @@ address,value,scale,func,name
 0x0002,20.00,100,41,加速时间
 0x0003,15.00,100,41,减速时间
 %></textarea>
+      <div class="vfd-note" id="opt_box" style="margin-top:12px;display:none">
+        <div class="opt-bar">
+          <strong><%:可选参数设置（中文下拉菜单）%></strong>
+          <input id="opt_search" type="search" placeholder="搜索参数名 / 编号 / 地址，如 b0-01、运行命令、0x0300">
+          <span class="opt-count" id="opt_count"></span>
+          <span class="opt-msg" id="opt_msg"></span>
+        </div>
+        <div class="opt-list" id="opt_list"></div>
+      </div>
       <div class="vfd-actions">
         <button type="submit" name="mode" value="dry"><%:仅检测目标变频器（只读）%></button>
         <button type="submit" name="mode" value="compare" class="primary"><%:读取参数并与 CSV 对比（只读）%></button>
@@ -141,14 +169,142 @@ address,value,scale,func,name
   }
   function parityText(p){ return p === 'NONE' ? '无校验' : (p === 'EVEN' ? '偶校验' : '奇校验'); }
 
+  // ===== CSV 可选参数解析与中文下拉菜单 =====
+  var DICTS = <%=DICTS_JSON%>;
+  var csvEl = $('csv');
+  var optEntries = [];
+
+  function splitCsv(line){
+    return String(line).split(',').map(function(x){ return x.trim(); });
+  }
+  function numOf(s){
+    if (s == null) return NaN;
+    s = String(s).trim();
+    if (/^0x/i.test(s)) return parseInt(s.slice(2), 16);
+    return parseFloat(s);
+  }
+  function parseOptions(spec){
+    if (!spec) return null;
+    spec = String(spec).trim();
+    if (!spec) return null;
+    if (spec.charAt(0) === '@'){
+      var d = DICTS[spec.slice(1).toUpperCase()];
+      return (d && d.length) ? d : null;
+    }
+    var out = [];
+    spec.split('|').forEach(function(it){
+      var i = it.indexOf('=');
+      if (i <= 0) return;
+      var k = it.slice(0, i).trim(), lab = it.slice(i + 1).trim();
+      var n = numOf(k);
+      if (k && lab && !isNaN(n)) out.push({val: n, label: lab});
+    });
+    return out.length ? out : null;
+  }
+
+  function applyOptFilter(){
+    var q = (($('opt_search') && $('opt_search').value) || '').trim().toLowerCase();
+    var items = document.querySelectorAll('#opt_list .opt-item');
+    var shown = 0;
+    for (var i = 0; i < items.length; i++){
+      var e = optEntries[parseInt(items[i].getAttribute('data-i'), 10)];
+      var hay = (e.addr + ' ' + e.name).toLowerCase();
+      var ok = !q || hay.indexOf(q) >= 0;
+      items[i].style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    }
+    if ($('opt_count')) $('opt_count').textContent = q
+      ? ('匹配 ' + shown + ' / ' + optEntries.length + ' 项') : ('共 ' + optEntries.length + ' 项可选参数');
+  }
+
+  function renderOptions(){
+    if (!csvEl) return;
+    var lines = csvEl.value.split(/\r?\n/);
+    var entries = [];
+    lines.forEach(function(ln, idx){
+      var s = ln.trim();
+      if (!s || s.charAt(0) === '#') return;
+      var cols = splitCsv(ln);
+      if ((cols[0] || '').toLowerCase() === 'address') return;
+      if (cols.length < 6) return;
+      var opts = parseOptions(cols[5]);
+      if (!opts) return;
+      entries.push({ idx: idx, addr: cols[0], name: cols[4] || ('寄存器 ' + cols[0]), val: numOf(cols[1]), opts: opts });
+    });
+    optEntries = entries;
+    var box = $('opt_box'), list = $('opt_list');
+    if (!box || !list) return;
+    if (!entries.length){
+      box.style.display = 'none';
+      list.innerHTML = '';
+      if ($('opt_count')) $('opt_count').textContent = '';
+      return;
+    }
+    box.style.display = 'block';
+    var html = [];
+    entries.forEach(function(e, i){
+      var optsHtml = e.opts.map(function(o){
+        var sel = (o.val === e.val) ? ' selected' : '';
+        return '<option value="' + o.val + '"' + sel + '>' + esc(o.label) + '</option>';
+      }).join('');
+      html.push('<div class="opt-item" data-i="' + i + '">'
+        + '<div class="opt-name">' + esc(e.name) + '</div>'
+        + '<select class="opt-sel" data-i="' + i + '">' + optsHtml + '</select></div>');
+    });
+    list.innerHTML = html.join('');
+    if ($('opt_msg')) $('opt_msg').textContent = '';
+    var sels = list.querySelectorAll('select.opt-sel');
+    for (var i = 0; i < sels.length; i++){
+      sels[i].onchange = function(){
+        var idx = parseInt(this.getAttribute('data-i'), 10);
+        var e = optEntries[idx];
+        if (!e) return;
+        var nv = parseFloat(this.value);
+        var curLines = csvEl.value.split(/\r?\n/);
+        var cols = splitCsv(curLines[e.idx] || '');
+        if (isFinite(nv)) cols[1] = String(nv);
+        curLines[e.idx] = cols.join(',');
+        csvEl.value = curLines.join('\n');
+        e.val = nv;
+        if ($('opt_msg')) $('opt_msg').textContent = '已应用：' + e.name.replace(/^\[[^\]]*\]\s*/, '') + ' 已更新到 CSV';
+      };
+    }
+    applyOptFilter();
+  }
+  if ($('opt_search')) $('opt_search').oninput = applyOptFilter;
+
   // CSV file import
   var f = $('csvfile');
   if (f) f.onchange = function(){
     if (!f.files || !f.files[0]) return;
     var r = new FileReader();
-    r.onload = function(){ $('csv').value = r.result; };
+    r.onload = function(){ csvEl.value = r.result; renderOptions(); };
     r.readAsText(f.files[0]);
   };
+
+  // 载入固件内置 GK820 配方
+  var RECIPE_URL = "<%=luci.dispatcher.build_url('admin/plc/vfdbatch/recipe')%>";
+  function loadRecipe(name, btn){
+    if (btn) btn.disabled = true;
+    fetch(RECIPE_URL + '?name=' + name, {cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+      if (btn) btn.disabled = false;
+      if (!t || t.indexOf('address,') < 0){
+        if ($('recipe_msg')) $('recipe_msg').textContent = '未找到固件内置配方，请改用本地 CSV 文件导入';
+        return;
+      }
+      csvEl.value = t;
+      renderOptions();
+      if ($('recipe_msg')) $('recipe_msg').textContent = (name === 'full')
+        ? '已载入 GK820 全参数配方（484 项），可在下方下拉菜单中改选'
+        : '已载入 GK820 常用配方（11 项），可在下方下拉菜单中改选';
+    }).catch(function(){
+      if (btn) btn.disabled = false;
+      if ($('recipe_msg')) $('recipe_msg').textContent = '载入失败，请刷新页面重试';
+    });
+  }
+  if ($('btn_recipe_common')) $('btn_recipe_common').onclick = function(){ loadRecipe('common', this); };
+  if ($('btn_recipe_full')) $('btn_recipe_full').onclick = function(){ loadRecipe('full', this); };
+  renderOptions();
 
   function setSelect(id, val){
     var el = $(id);
