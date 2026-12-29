@@ -1,5 +1,6 @@
 -- Minimal Modbus RTU master over serial (Lua 5.1 + nixio)
--- Supports FC 0x03 (holding), 0x04 (input), 0x06 (write single), 0x10 (write multiple)
+-- Supports FC 0x03 (holding), 0x04 (input), 0x06 (write single),
+-- 0x10 (write multiple), 0x41 (write single + save to non-volatile storage, GTAKE/GK820)
 
 local nixio = require "nixio"
 
@@ -126,7 +127,11 @@ local function transact(fd, req, timeout_ms)
 	local cok, cerr = check_crc(resp)
 	if not cok then return nil, cerr end
 	if addr ~= req:byte(1) then return nil, "站号不匹配" end
-	if func ~= req:byte(2) then return nil, "功能码不匹配" end
+	local req_func = req:byte(2)
+	-- GTAKE GK820: 0x41 writes and saves to EEPROM; some firmware replies with 0x06
+	if func ~= req_func and not (req_func == 0x41 and func == 0x06) then
+		return nil, "功能码不匹配"
+	end
 	return true, resp
 end
 
@@ -153,6 +158,8 @@ function M.write_reg(fd, station, reg, value, func, timeout_ms, retries)
 	local pdu
 	if f == 0x10 then
 		pdu = string.char(0x10) .. word(reg) .. word(1) .. string.char(2) .. word(value)
+	elseif f == 0x41 then
+		pdu = string.char(0x41) .. word(reg) .. word(value)
 	else
 		pdu = string.char(0x06) .. word(reg) .. word(value)
 	end

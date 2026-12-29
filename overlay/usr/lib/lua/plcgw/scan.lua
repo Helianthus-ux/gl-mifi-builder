@@ -15,23 +15,26 @@ local MAX_SECONDS = 90
 local PROBE_REG = 0
 
 -- Ordered by how commonly VFDs use them
+-- GTAKE GK820 factory default: 9600 8-N-2 (9600/NONE/2 stopbits)
 local COMBOS = {
-	{ baud = "19200", parity = "EVEN" },
-	{ baud = "9600",  parity = "EVEN" },
-	{ baud = "9600",  parity = "NONE" },
-	{ baud = "19200", parity = "NONE" },
-	{ baud = "38400", parity = "NONE" },
-	{ baud = "38400", parity = "EVEN" },
-	{ baud = "115200", parity = "NONE" },
-	{ baud = "115200", parity = "EVEN" },
-	{ baud = "57600", parity = "NONE" },
-	{ baud = "57600", parity = "EVEN" },
-	{ baud = "4800",  parity = "NONE" },
-	{ baud = "4800",  parity = "EVEN" },
-	{ baud = "9600",  parity = "ODD" },
-	{ baud = "19200", parity = "ODD" },
-	{ baud = "38400", parity = "ODD" },
-	{ baud = "115200", parity = "ODD" },
+	{ baud = "19200", parity = "EVEN", stopbits = "1" },
+	{ baud = "9600",  parity = "NONE", stopbits = "2" },
+	{ baud = "9600",  parity = "EVEN", stopbits = "1" },
+	{ baud = "9600",  parity = "NONE", stopbits = "1" },
+	{ baud = "19200", parity = "NONE", stopbits = "1" },
+	{ baud = "38400", parity = "NONE", stopbits = "1" },
+	{ baud = "38400", parity = "EVEN", stopbits = "1" },
+	{ baud = "115200", parity = "NONE", stopbits = "1" },
+	{ baud = "115200", parity = "EVEN", stopbits = "1" },
+	{ baud = "57600", parity = "NONE", stopbits = "1" },
+	{ baud = "57600", parity = "EVEN", stopbits = "1" },
+	{ baud = "4800",  parity = "NONE", stopbits = "2" },
+	{ baud = "4800",  parity = "NONE", stopbits = "1" },
+	{ baud = "4800",  parity = "EVEN", stopbits = "1" },
+	{ baud = "9600",  parity = "ODD",  stopbits = "1" },
+	{ baud = "19200", parity = "ODD",  stopbits = "1" },
+	{ baud = "38400", parity = "ODD",  stopbits = "1" },
+	{ baud = "115200", parity = "ODD", stopbits = "1" },
 }
 local QUICK_STATIONS = { 1, 2, 3, 4, 5, 6, 7, 8 }
 
@@ -70,14 +73,14 @@ end
 local function save_result(status, params, stations, err, hint, extra)
 	local p = {}
 	for _, c in ipairs(params or {}) do
-		p[#p + 1] = string.format('{"baud":%s,"parity":%s}',
-			jstr(c.baud), jstr(c.parity))
+		p[#p + 1] = string.format('{"baud":%s,"parity":%s,"stopbits":%s}',
+			jstr(c.baud), jstr(c.parity), jstr(c.stopbits or "1"))
 	end
 	local st = {}
 	for _, s in ipairs(stations or {}) do
 		st[#st + 1] = string.format(
-			'{"station":%d,"baud":%s,"parity":%s,"register":%s,"raw":%s,"value":%s,"note":%s}',
-			s.station, jstr(s.baud), jstr(s.parity), jstr(s.register),
+			'{"station":%d,"baud":%s,"parity":%s,"stopbits":%s,"register":%s,"raw":%s,"value":%s,"note":%s}',
+			s.station, jstr(s.baud), jstr(s.parity), jstr(s.stopbits or "1"), jstr(s.register),
 			s.raw and tostring(s.raw) or "null",
 			s.value and string.format("%.3f", s.value) or "null",
 			jstr(s.note))
@@ -142,8 +145,9 @@ local function main()
 	-- Phase 1: identify baud + parity using common station numbers
 	for _, combo in ipairs(COMBOS) do
 		if nixio.gettime() - START_TS > MAX_SECONDS then break end
-		local fd = mb.open_serial(dev, combo.baud, combo.parity, "8", "1")
-		local label = combo.baud .. " " .. combo.parity
+		local sb = combo.stopbits or "1"
+		local fd = mb.open_serial(dev, combo.baud, combo.parity, "8", sb)
+		local label = combo.baud .. " " .. combo.parity .. " / " .. sb .. "停止位"
 		if fd then
 			local hit = 0
 			for _, st in ipairs(QUICK_STATIONS) do
@@ -164,7 +168,7 @@ local function main()
 					end
 					stations[#stations + 1] = {
 						station = st, baud = combo.baud, parity = combo.parity,
-						register = reg_str, raw = raw, value = val, note = note
+						stopbits = sb, register = reg_str, raw = raw, value = val, note = note
 					}
 				end
 			end
@@ -184,8 +188,9 @@ local function main()
 	for _, s in ipairs(stations) do scanned[s.station] = true end
 	if #matched > 0 then
 		local combo = matched[1]
+		local sb = combo.stopbits or "1"
 		local t = serial_timeout(combo.baud)
-		local fd = mb.open_serial(dev, combo.baud, combo.parity, "8", "1")
+		local fd = mb.open_serial(dev, combo.baud, combo.parity, "8", sb)
 		if fd then
 			local total = 247 - #scanned
 			local cnt = 0
@@ -195,7 +200,7 @@ local function main()
 					cnt = cnt + 1
 					if cnt % 5 == 0 then
 						progress("正在扫描从站：" .. combo.baud .. " " .. combo.parity ..
-							"（已扫 " .. cnt .. "/" .. total .. "）",
+							" / " .. sb .. "停止位（已扫 " .. cnt .. "/" .. total .. "）",
 							done + cnt, done + total, combo.baud .. " " .. combo.parity)
 					end
 					local ok, extra = mb.read_regs(fd, st, probe_reg, 1, t, 1)
@@ -208,7 +213,7 @@ local function main()
 						end
 						stations[#stations + 1] = {
 							station = st, baud = combo.baud, parity = combo.parity,
-							register = reg_str, raw = raw, value = val, note = note
+							stopbits = sb, register = reg_str, raw = raw, value = val, note = note
 						}
 					end
 				end

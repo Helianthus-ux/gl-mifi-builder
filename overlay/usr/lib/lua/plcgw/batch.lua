@@ -32,7 +32,8 @@ local function fmt_val(v)
 end
 M.fmt_val = fmt_val
 
--- Single-VFD CSV columns: address,value,scale(optional),func(optional 06|10),name(optional)
+-- Single-VFD CSV columns: address,value,scale(optional),func(optional 06|10|41),name(optional)
+-- func=41: write single register AND save to non-volatile storage (GTAKE GK820 etc.)
 -- Every row belongs to the one station entered on the page (target_station).
 -- A legacy CSV with a leading "station" header is accepted only when all rows share
 -- that same station and it matches target_station (prevents mixed-station writes).
@@ -47,6 +48,7 @@ function M.parse_csv(text, target_station)
 	for line in tostring(text or ""):gmatch("[^\r\n]+") do
 		lineno = lineno + 1
 		local s = line:match("^%s*(.-)%s*$")
+		if lineno == 1 then s = s:gsub("^\239\187\191", ""):match("^%s*(.-)%s*$") end
 		if s ~= "" and s:sub(1, 1) ~= "#" then
 			local cols = {}
 			for c in s:gmatch("[^,;\t]+") do
@@ -78,8 +80,8 @@ function M.parse_csv(text, target_station)
 					row.err = "寄存器地址须为 0~65535（支持 0x 前缀）"
 				elseif not value or not scale or scale <= 0 then
 					row.err = "数值或倍率无效"
-				elseif func ~= 0x06 and func ~= 0x10 then
-					row.err = "功能码仅支持 06 或 10"
+				elseif func ~= 0x06 and func ~= 0x10 and func ~= 0x41 then
+					row.err = "功能码仅支持 06、10 或 41（41=写入并掉电保存）"
 				else
 					local rv = math.floor(value * scale + 0.5)
 					if rv < 0 or rv > 65535 then

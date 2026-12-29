@@ -68,7 +68,7 @@ textarea.recipe { width:100%; box-sizing:border-box; height:120px; font-family:C
       <span class="hint" id="apply_msg"></span>
     </div>
     <table class="scan-tbl" id="stations">
-      <tr><th><%:站号%></th><th><%:波特率%></th><th><%:校验位%></th><th><%:探测寄存器%></th><th><%:原始值%></th><th><%:状态说明%></th></tr>
+      <tr><th><%:站号%></th><th><%:波特率%></th><th><%:校验位%></th><th><%:停止位%></th><th><%:探测寄存器%></th><th><%:原始值%></th><th><%:状态说明%></th></tr>
     </table>
     <div style="margin-top:14px">
       <div style="font-weight:600;color:#414b55;margin-bottom:6px"><%:单台变频器参数配方模板（数值为占位，请勿直接写入）%></div>
@@ -120,7 +120,7 @@ textarea.recipe { width:100%; box-sizing:border-box; height:120px; font-family:C
     selected = params.length ? params[0] : null;
     var phtml = '';
     params.forEach(function(p, i){
-      phtml += '<span class="param-chip" data-i="'+i+'">'+esc(p.baud)+' bps / '+esc(parityText(p.parity))+'</span>';
+      phtml += '<span class="param-chip" data-i="'+i+'">'+esc(p.baud)+' bps / '+esc(parityText(p.parity))+' / '+(p.stopbits || '1')+'停止位</span>';
     });
     $('params_box').innerHTML = params.length
       ? '<div style="font-weight:600;color:#414b55;margin-bottom:6px">识别到的串口参数（点击选中）</div>' + phtml
@@ -133,13 +133,13 @@ textarea.recipe { width:100%; box-sizing:border-box; height:120px; font-family:C
         this.style.opacity = '1';
       };
     }
-    var rows = '<tr><th>站号</th><th>波特率</th><th>校验位</th><th>探测寄存器</th><th>原始值</th><th>状态说明</th></tr>';
+    var rows = '<tr><th>站号</th><th>波特率</th><th>校验位</th><th>停止位</th><th>探测寄存器</th><th>原始值</th><th>状态说明</th></tr>';
     stations.forEach(function(s){
       rows += '<tr><td>'+s.station+'</td><td>'+esc(s.baud)+'</td><td>'+esc(parityText(s.parity))+
-        '</td><td>'+esc(s.register)+'</td><td>'+(s.value == null ? '-' : esc(s.value))+
+        '</td><td>'+(s.stopbits || '1')+'</td><td>'+esc(s.register)+'</td><td>'+(s.value == null ? '-' : esc(s.value))+
         '</td><td>'+esc(s.note)+'</td></tr>';
     });
-    if (!stations.length) rows += '<tr><td colspan="6" style="text-align:center;color:#88929c">未发现在线从站</td></tr>';
+    if (!stations.length) rows += '<tr><td colspan="7" style="text-align:center;color:#88929c">未发现在线从站</td></tr>';
     $('stations').innerHTML = rows;
     var lines = ['# 单台变频器参数配方模板（数值 0 为占位；填写目标站号、寄存器与数值后再读取/写入）',
                  'address,value,scale,func,name',
@@ -181,12 +181,14 @@ textarea.recipe { width:100%; box-sizing:border-box; height:120px; font-family:C
       var target = this.getAttribute('data-apply');
       var body = 'baud=' + encodeURIComponent(selected.baud) +
         '&parity=' + encodeURIComponent(selected.parity) +
+        '&stopbits=' + encodeURIComponent(selected.stopbits || '1') +
         '&device=' + encodeURIComponent($('device').value) +
         '&target=' + encodeURIComponent(target);
       fetch(BASE + '/apply', {method:'POST', body:body,
         headers:{'Content-Type':'application/x-www-form-urlencoded'}})
         .then(function(r){ return r.json(); }).then(function(){
-          $('apply_msg').textContent = '已应用：' + selected.baud + ' ' + parityText(selected.parity);
+          $('apply_msg').textContent = '已应用：' + selected.baud + ' ' + parityText(selected.parity) +
+            ' / ' + (selected.stopbits || '1') + '停止位';
         }).catch(function(){ $('apply_msg').textContent = '应用失败'; });
     };
   }

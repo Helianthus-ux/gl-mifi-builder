@@ -129,10 +129,12 @@ function action_apply()
 	local mon = require "plcgw.monitor"
 	local baud = http.formvalue("baud") or ""
 	local parity = http.formvalue("parity") or ""
+	local stopbits = http.formvalue("stopbits") or "1"
 	local device = http.formvalue("device") or ""
 	local target = http.formvalue("target") or "plcgw"
 	if not baud:match("^%d+$") then baud = "19200" end
 	if parity ~= "NONE" and parity ~= "EVEN" and parity ~= "ODD" then parity = "EVEN" end
+	if stopbits ~= "1" and stopbits ~= "2" then stopbits = "1" end
 	local ok = true
 	local section
 	if target == "ch1" or target == "ch2" then
@@ -146,9 +148,11 @@ function action_apply()
 		local function setk(sec, k, v) os.execute("uci -q set " .. sec .. "." .. k .. "=" .. shquote(v)) end
 		setk("plcgw.main", "baud", baud)
 		setk("plcgw.main", "parity", parity)
+		setk("plcgw.main", "stopbits", stopbits)
 		setk("plcgw.main", "device", device)
 		setk("vfdmon.ch1", "baud", baud)
 		setk("vfdmon.ch1", "parity", parity)
+		setk("vfdmon.ch1", "stopbits", stopbits)
 		setk("vfdmon.ch1", "device", device)
 		os.execute("uci commit plcgw; uci commit vfdmon")
 		os.execute("[ \"$(uci -q get plcgw.main.enabled)\" = \"1\" ] && /etc/init.d/plcgw restart >/dev/null 2>&1")
@@ -158,10 +162,12 @@ function action_apply()
 		local function setk(sec, k, v) os.execute("uci -q set " .. sec .. "." .. k .. "=" .. shquote(v)) end
 		setk(section, "baud", baud)
 		setk(section, "parity", parity)
+		setk(section, "stopbits", stopbits)
 		setk(section, "device", device)
 		os.execute("uci commit vfdmon")
 		os.execute("[ \"$(uci -q get vfdmon.main.enabled)\" = \"1\" ] && /etc/init.d/vfdmon restart >/dev/null 2>&1")
 	end
-	json_reply(string.format('{"ok":%s,"baud":%s,"parity":%s,"device":%s}',
-		ok and "true" or "false", mon.jstr(baud), mon.jstr(parity), mon.jstr(device)))
+	json_reply(string.format('{"ok":%s,"baud":%s,"parity":%s,"stopbits":%s,"device":%s}',
+		ok and "true" or "false", mon.jstr(baud), mon.jstr(parity),
+		mon.jstr(stopbits), mon.jstr(device)))
 end

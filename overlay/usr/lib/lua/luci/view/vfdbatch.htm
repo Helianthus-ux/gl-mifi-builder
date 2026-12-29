@@ -72,15 +72,19 @@ table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
             <option value="EVEN" <%=d.parity == 'EVEN' and 'selected' or ''%>><%:偶校验%></option>
             <option value="ODD"  <%=d.parity == 'ODD'  and 'selected' or ''%>><%:奇校验%></option>
           </select></div>
+        <div class="form-field"><label for="stopbits"><%:停止位%></label>
+          <select id="stopbits" name="stopbits">
+            <option value="1" <%=d.stopbits ~= '2' and 'selected' or ''%>>1</option>
+            <option value="2" <%=d.stopbits == '2' and 'selected' or ''%>>2（吉泰科 GK820 默认 8N2）</option>
+          </select></div>
         <div class="form-field"><label for="timeout"><%:响应超时(ms)%></label>
           <input id="timeout" name="timeout" class="small" value="1000">
           <span class="hint"><%:重试%></span>
           <input id="retries" name="retries" class="small" value="2">
           <span class="hint"><%:次%></span></div>
       </div>
-      <span class="form-note"><%:站号 1~247，本页所有参数只发往这一台变频器，CSV 中不再写站号；串口自动跳过内置 4G 端口；数据位 8、停止位 1，参数项较多可适当调大超时。%></span>
+      <span class="form-note"><%:站号 1~247，本页所有参数只发往这一台变频器，CSV 中不再写站号；串口自动跳过内置 4G 端口；数据位固定 8，停止位可选 1 或 2（GK820 出厂默认 9600 8N2，需选 2）；参数项较多可适当调大超时。%></span>
       <input type="hidden" name="databits" value="8">
-      <input type="hidden" name="stopbits" value="1">
     </div>
     <div class="vfd-card">
       <h3><%:自动扫描站号与串口参数（只读）%></h3>
@@ -103,13 +107,14 @@ table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
       <div class="vfd-row"><label for="csvfile"><%:导入 CSV 文件%></label>
         <input id="csvfile" type="file" accept=".csv,.txt">
         <span class="hint"><%:选择本地文件后自动填入下方文本框，无需命令行%></span></div>
-      <textarea id="csv" name="csv" placeholder="address,value,scale,func,name&#10;0x0001,50.00,100,06,运行频率&#10;0x0002,20.00,100,06,加速时间"><%:
-# 寄存器地址,数值,倍率,功能码(06或10),参数名(可选)
+      <textarea id="csv" name="csv" placeholder="address,value,scale,func,name&#10;0x0001,50.00,100,41,运行频率&#10;0x0002,20.00,100,41,加速时间"><%:
+# 寄存器地址,数值,倍率,功能码(06/10/41),参数名(可选)
 # 寄存器值 = 数值 × 倍率；# 开头为注释；只填写目标站号这一台变频器的参数
+# func=41：写入并掉电保存（吉泰科 GK820 等）；06/10 写入后掉电不保存
 address,value,scale,func,name
-0x0001,50.00,100,06,运行频率
-0x0002,20.00,100,06,加速时间
-0x0003,15.00,100,06,减速时间
+0x0001,50.00,100,41,运行频率
+0x0002,20.00,100,41,加速时间
+0x0003,15.00,100,41,减速时间
 %></textarea>
       <div class="vfd-actions">
         <button type="submit" name="mode" value="dry"><%:仅检测目标变频器（只读）%></button>
@@ -122,7 +127,7 @@ address,value,scale,func,name
     </div>
   </form>
   <div class="vfd-note">
-    <strong><%:通用说明：%></strong><%:CSV 每行是目标变频器的一个参数，列为「地址,数值,倍率,功能码,参数名」，不含站号。旧版含 station 列的配方仅在全部行站号相同、且与页面目标站号一致时兼容；若检测到多个站号会直接停止执行，避免误写到其他设备。底层为标准 Modbus RTU（03 读 / 06 写 / 10 写），寄存器地址与倍率请按变频器手册核对。执行时会自动暂停「PLC 串口网关」与「变频器数据曲线」以释放同一串口，完成后自动恢复。%>
+    <strong><%:通用说明：%></strong><%:CSV 每行是目标变频器的一个参数，列为「地址,数值,倍率,功能码,参数名」，不含站号。旧版含 station 列的配方仅在全部行站号相同、且与页面目标站号一致时兼容；若检测到多个站号会直接停止执行，避免误写到其他设备。底层为标准 Modbus RTU（03 读 / 06 写 / 10 写 / 41 写并保存），寄存器地址与倍率请按变频器手册核对。执行时会自动暂停「PLC 串口网关」与「变频器数据曲线」以释放同一串口，完成后自动恢复。%>
   </div>
 </div>
 <script>
@@ -164,6 +169,7 @@ address,value,scale,func,name
     $('station').value = s.station;
     setSelect('baud', s.baud);
     setSelect('parity', s.parity);
+    setSelect('stopbits', s.stopbits || '1');
     setSelect('device', dev);
   }
 
@@ -174,7 +180,7 @@ address,value,scale,func,name
     var html = '';
     stations.forEach(function(s, i){
       html += '<span class="station-chip" data-i="'+i+'">站号 '+esc(s.station)+
-        ' · '+esc(s.baud)+' '+esc(parityText(s.parity))+'</span>';
+        ' · '+esc(s.baud)+' '+esc(parityText(s.parity))+' / '+(s.stopbits || '1')+'停止位</span>';
     });
     if (!stations.length) html = '<span style="color:#88929c;font-size:12px">未发现在线变频器</span>';
     $('station_chips').innerHTML = html;
@@ -186,7 +192,7 @@ address,value,scale,func,name
         for (var j = 0; j < chips.length; j++) chips[j].className = 'station-chip';
         this.className = 'station-chip active';
         $('scan_msg').textContent = '已填入目标站号 ' + s.station + '，串口参数 ' +
-          s.baud + ' ' + parityText(s.parity);
+          s.baud + ' ' + parityText(s.parity) + ' / ' + (s.stopbits || '1') + '停止位';
       };
     }
     if (auto_apply && stations.length) chips[0].click();
