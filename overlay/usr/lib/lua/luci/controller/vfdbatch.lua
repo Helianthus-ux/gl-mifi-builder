@@ -3,23 +3,6 @@ module("luci.controller.vfdbatch", package.seeall)
 function index()
 	entry({"admin", "plc", "vfdbatch"}, template("vfdbatch"), _("变频器参数批量下载"), 20).leaf = true
 	entry({"admin", "plc", "vfdbatch", "run"}, call("action_run")).leaf = true
-	entry({"admin", "plc", "vfdbatch", "recipe"}, call("action_recipe")).leaf = true
-end
-
--- Built-in GK820 recipes packed in /etc/gk820: ?name=common (11 rows) or ?name=full (484 rows)
-function action_recipe()
-	local http = require "luci.http"
-	local name = http.formvalue("name") or "common"
-	local file = (name == "full") and "/etc/gk820/gk820-full-recipe.csv" or "/etc/gk820/gk820-recipe.csv"
-	local f = io.open(file, "r")
-	http.prepare_content("text/plain; charset=utf-8")
-	if not f then
-		http.write("")
-		return
-	end
-	local data = f:read("*a")
-	f:close()
-	http.write(data or "")
 end
 
 -- Collect checked row numbers from the hidden list, with checkbox fallback

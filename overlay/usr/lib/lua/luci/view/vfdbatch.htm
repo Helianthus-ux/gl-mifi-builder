@@ -122,10 +122,6 @@ table.vfd-tbl th { background:#eef4fb; color:#1d436c; font-weight:600; }
       <div class="vfd-row"><label for="csvfile"><%:导入 CSV 文件%></label>
         <input id="csvfile" type="file" accept=".csv,.txt">
         <span class="hint"><%:选择本地文件后自动填入下方文本框，无需命令行%></span></div>
-      <div class="vfd-row"><label><%:内置 GK820 配方%></label>
-        <button type="button" id="btn_recipe_common" class="scan-btn gray"><%:载入常用配方（11 项）%></button>
-        <button type="button" id="btn_recipe_full" class="scan-btn gray"><%:载入全参数配方（484 项）%></button>
-        <span class="hint" id="recipe_msg"><%:一键载入固件内置的中文配方，带下拉选项的参数会自动生成选择菜单%></span></div>
       <textarea id="csv" name="csv" placeholder="address,value,scale,func,name&#10;0x0001,50.00,100,41,运行频率&#10;0x0002,20.00,100,41,加速时间"><%:
 # 寄存器地址,数值,倍率,功能码(06/10/41),参数名(可选)
 # 寄存器值 = 数值 × 倍率；# 开头为注释；只填写目标站号这一台变频器的参数
@@ -282,28 +278,6 @@ address,value,scale,func,name
     r.readAsText(f.files[0]);
   };
 
-  // 载入固件内置 GK820 配方
-  var RECIPE_URL = "<%=luci.dispatcher.build_url('admin/plc/vfdbatch/recipe')%>";
-  function loadRecipe(name, btn){
-    if (btn) btn.disabled = true;
-    fetch(RECIPE_URL + '?name=' + name, {cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
-      if (btn) btn.disabled = false;
-      if (!t || t.indexOf('address,') < 0){
-        if ($('recipe_msg')) $('recipe_msg').textContent = '未找到固件内置配方，请改用本地 CSV 文件导入';
-        return;
-      }
-      csvEl.value = t;
-      renderOptions();
-      if ($('recipe_msg')) $('recipe_msg').textContent = (name === 'full')
-        ? '已载入 GK820 全参数配方（484 项），可在下方下拉菜单中改选'
-        : '已载入 GK820 常用配方（11 项），可在下方下拉菜单中改选';
-    }).catch(function(){
-      if (btn) btn.disabled = false;
-      if ($('recipe_msg')) $('recipe_msg').textContent = '载入失败，请刷新页面重试';
-    });
-  }
-  if ($('btn_recipe_common')) $('btn_recipe_common').onclick = function(){ loadRecipe('common', this); };
-  if ($('btn_recipe_full')) $('btn_recipe_full').onclick = function(){ loadRecipe('full', this); };
   renderOptions();
 
   function setSelect(id, val){
